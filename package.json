@@ -37,6 +37,10 @@
       "types": "./lib/index.d.ts",
       "import": "./dist/forma.js"
     },
+    "./node": {
+      "types": "./lib/node.d.ts",
+      "import": "./dist/node.js"
+    },
     "./worker": "./dist/forma.worker.js",
     "./wasm": "./dist/replicad_single.wasm",
     "./package.json": "./package.json"
@@ -56,7 +60,8 @@
     "test": "vitest run",
     "test:ci": "vitest run",
     "start": "node scripts/build.mjs --serve",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "test:dist": "node test/dist-node.mjs"
   },
   "dependencies": {
     "@microphi/agent-tools": "github:microph1/agent-tools"

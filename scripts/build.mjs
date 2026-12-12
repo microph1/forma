@@ -29,6 +29,8 @@ const builds = [
   { ...common, entryPoints: { forma: 'src/index.ts' }, outdir: 'dist' },
   // the emscripten glue imports node modules only when it runs in Node
   { ...common, entryPoints: { 'forma.worker': 'src/worker.ts' }, outdir: 'dist', external: ['node:*'] },
+  // the engine with the kernel in process, for Node; reads the WASM next to it
+  { ...common, entryPoints: { node: 'src/node.ts' }, outdir: 'dist', platform: 'node', minify: false, external: ['node:*'] },
 ];
 
 mkdirSync(`${root}/dist`, { recursive: true });

@@ -109,6 +109,23 @@ air.litres;
 Edits are validated before they apply: an invalid one throws a `FormaError`
 listing each problem and leaves the model unchanged.
 
+### In Node
+
+`@microphi/forma/node` gives the same engine with the kernel in process (no
+browser, no worker; the WASM is read from the package), for a host's unit
+tests or scripts:
+
+```ts
+import { createForma } from '@microphi/forma/node';
+
+const forma = await createForma({ model });          // built before it resolves
+forma.summary.solids;                                 // volumes, litres, bounds
+const c1 = await forma.measure({ of: { ids: ['c1'] }, minus: { roles: ['part'] } });
+```
+
+`minus` is an exact boolean cut: only the parts of `minus` that overlap `of`
+are taken out.
+
 ## The model
 
 One right-handed frame: x right, y up, z towards the viewer (the front).
