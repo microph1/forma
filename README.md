@@ -27,8 +27,13 @@ computation runs in the browser, in a Web Worker running OpenCascade
 ## Install
 
 ```sh
-npm install github:microph1/forma
+npm install https://github.com/microph1/forma/releases/download/v0.1.0/microphi-forma-0.1.0.tgz
 ```
+
+Each release attaches a prebuilt tarball to its
+[GitHub Release](https://github.com/microph1/forma/releases); installing it
+needs no registry and no token. `npm install github:microph1/forma#v0.1.0`
+also works, but builds the package on your machine.
 
 `dist/` holds three files that are served together:
 
@@ -186,6 +191,14 @@ npm install
 npm test          # vitest, against the real OpenCascade kernel in Node
 npm start         # the demo at http://localhost:8800/demo/, rebuilt on change
 npm run build     # dist/ (bundles) and lib/ (types)
+```
+
+To release, bump the version and push the tag; the Release workflow tests,
+builds, packs and attaches the tarball:
+
+```sh
+npm version patch   # or minor / major: commits and tags vX.Y.Z
+git push --follow-tags
 ```
 
 The design, and what comes next (sections, renders for agents, STEP/STL

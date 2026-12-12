@@ -1,0 +1,50 @@
+name: Release
+
+# Pushing a v* tag builds the package and attaches its tarball to a GitHub
+# Release, so it installs by URL without a registry or a token:
+#   npm i https://github.com/microph1/forma/releases/download/vX.Y.Z/microphi-forma-X.Y.Z.tgz
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+      - name: Tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - name: Install
+        run: npm ci --ignore-scripts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test (real OpenCascade kernel)
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Smoke-test the Node entry
+        run: node test/dist-node.mjs
+      - name: Pack
+        id: pack
+        run: echo "file=$(npm pack --ignore-scripts | tail -n1)" >> "$GITHUB_OUTPUT"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ steps.pack.outputs.file }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$FILE"
+          printf 'Install:\n\n```sh\nnpm i %s\n```\n' "$url" > notes.md
+          gh release create "$GITHUB_REF_NAME" "$FILE" --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes
