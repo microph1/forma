@@ -35,6 +35,14 @@ Each release attaches a prebuilt tarball to its
 needs no registry and no token. `npm install github:microph1/forma#v0.1.0`
 also works, but builds the package on your machine.
 
+Or load it from the CDN at [forma.microphi.io](https://forma.microphi.io),
+with no install at all; every version stays at its own path, cached for a year,
+and `latest/` follows the newest release:
+
+```html
+<script type="module" src="https://forma.microphi.io/v0.1.0/forma.js"></script>
+```
+
 `dist/` holds three files that are served together:
 
 | File | |
@@ -200,6 +208,14 @@ builds, packs and attaches the tarball to a GitHub Release:
 
 ```sh
 npm run release            # or: npm run release -- minor
+```
+
+The site at forma.microphi.io lives in `site/` (Flux, prerendered to
+Declarative Shadow DOM) and `infra/` (CDK: S3 and CloudFront). The Release
+workflow deploys it with each version:
+
+```sh
+npm run site:serve         # site-dist/ at http://localhost:8801/, after npm run build
 ```
 
 The design, and what comes next (sections, renders for agents, STEP/STL

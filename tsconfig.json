@@ -15,5 +15,5 @@
       "@microphi/agent-tools": ["./node_modules/@microphi/agent-tools/src/index.ts"]
     }
   },
-  "include": ["src", "test", "scripts"]
+  "include": ["src", "test", "scripts", "site", "infra"]
 }

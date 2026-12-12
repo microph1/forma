@@ -11,6 +11,7 @@ Full docs: [README.md](README.md); design and phases: [docs/design.md](docs/desi
 - `src/forma.ts`: `Forma`, the engine: model, edits, validation, rebuild queue, listeners.
 - `src/tools.ts`: the `forma_*` agent tools over an engine.
 - `src/view/viewer.ts`: the three.js view. `src/forma.component.ts`: `<phi-forma>` (Flux).
+- `site/`: forma.microphi.io, a Flux page prerendered by `scripts/site.mjs` (happy-dom, Declarative Shadow DOM) and hydrated; `<phi-forma>` comes in through a slot from the versioned `forma.js`. `infra/`: its CDK stacks (S3 + CloudFront, CORS open, the WASM stored brotli-encoded).
 
 ## Rules
 

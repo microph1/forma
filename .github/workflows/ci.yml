@@ -30,6 +30,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Build and prerender the site
+        run: npm run site
       - name: Smoke-test the Node entry
         run: node test/dist-node.mjs
       - name: Pack

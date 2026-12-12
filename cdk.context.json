@@ -1,0 +1,10 @@
+{
+  "hosted-zone:account=588144900153:domainName=microphi.io:region=us-east-1": {
+    "Id": "/hostedzone/Z35R4HUCUBBHEJ",
+    "Name": "microphi.io."
+  },
+  "hosted-zone:account=588144900153:domainName=microphi.io:region=eu-west-1": {
+    "Id": "/hostedzone/Z35R4HUCUBBHEJ",
+    "Name": "microphi.io."
+  }
+}

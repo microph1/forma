@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>forma: agent-first CAD as a web component</title>
+  <meta name="description" content="A feature tree in JSON, built by OpenCascade in a Web Worker and drawn with three.js, in one web component that agents edit through tools.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+  <style>
+    html { background: #f6f5f2; }
+    body { margin: 0; font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    phi-forma { display: block; }
+  </style>
+</head>
+<body>
+  <forma-site>
+    <phi-forma slot="viewer"></phi-forma>
+  </forma-site>
+  <script type="module" src="%FORMA_JS%"></script>
+  <script type="module" src="%SITE_JS%"></script>
+</body>
+</html>

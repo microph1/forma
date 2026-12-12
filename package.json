@@ -62,7 +62,9 @@
     "start": "node scripts/build.mjs --serve",
     "prepare": "npm run build",
     "release": "lerna version",
-    "test:dist": "node test/dist-node.mjs"
+    "test:dist": "node test/dist-node.mjs",
+    "site": "node scripts/site.mjs",
+    "site:serve": "node scripts/site.mjs --serve"
   },
   "dependencies": {
     "@microphi/agent-tools": "github:microph1/agent-tools"
@@ -74,14 +76,19 @@
     "@microphi/flux": "^3.4.0",
     "@types/node": "^22.10.0",
     "@types/three": "^0.187.0",
+    "aws-cdk": "^2.1150.0",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
     "conventional-changelog-conventionalcommits": "^10.4.1",
     "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
     "reflect-metadata": "^0.2.2",
     "replicad": "1.2.2",
     "replicad-opencascadejs": "1.2.1",
     "rxjs": "^7.8.1",
     "three": "^0.187.0",
     "tslib": "^2.6.2",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "utility-types": "^3.11.0",
     "vitest": "^5.1.0"

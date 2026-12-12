@@ -7,12 +7,14 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -48,3 +50,36 @@ jobs:
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$FILE"
           printf 'Install:\n\n```sh\nnpm i %s\n```\n' "$url" > notes.md
           gh release create "$GITHUB_REF_NAME" "$FILE" --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes
+
+  # forma.microphi.io: the site, and this version's files under v<version>/ and latest/
+  deploy:
+    name: Deploy forma.microphi.io
+    needs: release
+    # a manual run (from a tag) redeploys that version without releasing it again
+    if: always() && (needs.release.result == 'success' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC: assume the deploy role, no AWS keys stored
+    environment:
+      name: production
+      url: https://forma.microphi.io
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts
+      - name: Build the package and the site
+        run: npm run build && npm run site
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-1
+      - name: Deploy
+        run: npx cdk deploy FormaCertificate Forma --require-approval never
