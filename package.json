@@ -1,0 +1,83 @@
+{
+  "name": "@microphi/forma",
+  "version": "0.1.0",
+  "description": "Agent-first 3D CAD as a web component: a feature tree built with OpenCascade in a Web Worker, driven by agents through window.agentTools",
+  "license": "MIT",
+  "keywords": [
+    "cad",
+    "3d",
+    "opencascade",
+    "replicad",
+    "b-rep",
+    "web components",
+    "custom elements",
+    "ai",
+    "agents",
+    "webmcp"
+  ],
+  "author": {
+    "name": "Davide Cavaliere",
+    "email": "cavaliere.davide@gmail.com",
+    "url": "https://github.com/microph1"
+  },
+  "homepage": "https://github.com/microph1/forma#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/microph1/forma.git"
+  },
+  "bugs": {
+    "url": "https://github.com/microph1/forma/issues"
+  },
+  "type": "module",
+  "main": "./dist/forma.js",
+  "module": "./dist/forma.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./dist/forma.js"
+    },
+    "./worker": "./dist/forma.worker.js",
+    "./wasm": "./dist/replicad_single.wasm",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "lib",
+    "AGENTS.md"
+  ],
+  "sideEffects": [
+    "./dist/forma.js"
+  ],
+  "scripts": {
+    "build": "rm -rf dist lib && tsc -p tsconfig.build.json && node scripts/build.mjs",
+    "build:ci": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:ci": "vitest run",
+    "start": "node scripts/build.mjs --serve",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@microphi/agent-tools": "github:microph1/agent-tools"
+  },
+  "devDependencies": {
+    "@microphi/di": "^2.16.0",
+    "@microphi/flux": "^3.4.0",
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "reflect-metadata": "^0.2.2",
+    "replicad": "1.2.2",
+    "replicad-opencascadejs": "1.2.1",
+    "rxjs": "^7.8.1",
+    "three": "^0.187.0",
+    "tslib": "^2.6.2",
+    "typescript": "~6.0.3",
+    "utility-types": "^3.11.0",
+    "vitest": "^5.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
