@@ -6,9 +6,9 @@ import {
 import { expose, ToolRegistry } from '@microphi/agent-tools';
 import { Forma, FormaError, type BuildSummary } from './forma';
 import { WorkerKernel } from './kernel/client';
-import type { FormaModel } from './model';
+import type { FormaModel, ViewAngles, ViewName } from './model';
 import { formaTools, type ToolRegistryLike } from './tools';
-import { Viewer } from './view/viewer';
+import { VIEWS, Viewer } from './view/viewer';
 import { VERSION } from './version';
 
 
@@ -82,13 +82,12 @@ export class FormaComponent implements OnViewInit, OnChanges<FormaComponent>, On
   private owned = false;
   private teardown: (() => void)[] = [];
   private untools?: () => void;
+  private builtFeatures = '';
 
   fxOnChanges(changes: Partial<Record<keyof FormaComponent, unknown>>): void {
-    this.transparentOn = flag(this.transparent, false);
-    this.edgesOn = flag(this.edges, true);
     this.controlsOn = flag(this.controls, true);
     if (!this.viewer) return; // the first changes arrive before the view; fxOnViewInit applies them
-    this.viewer.set({ transparent: this.transparentOn, edges: this.edgesOn, colours: this.colors ?? {} });
+    this.applyLook();
     const engineChanged = 'forma' in changes && this.forma !== this.engine;
     if (engineChanged) this.attach();
     else if ('model' in changes) this.show(this.model);
@@ -97,7 +96,7 @@ export class FormaComponent implements OnViewInit, OnChanges<FormaComponent>, On
 
   fxOnViewInit(): void {
     this.viewer = new Viewer(this.stage);
-    this.viewer.set({ transparent: this.transparentOn, edges: this.edgesOn, colours: this.colors ?? {} });
+    this.applyLook();
     this.attach();
     this.publishTools();
   }
@@ -112,6 +111,26 @@ export class FormaComponent implements OnViewInit, OnChanges<FormaComponent>, On
 
   fit(): void {
     this.viewer?.fit();
+  }
+
+  /** Points the camera (a preset or angles) and frames the model; nothing given: frames it from where it looks now. */
+  view(request: { view?: ViewName; azimuth?: number; elevation?: number } = {}): ViewAngles {
+    if (!this.viewer) throw new Error('<phi-forma> has no view yet: it is not connected to the page');
+    const preset = request.view ? VIEWS[request.view] : undefined;
+    const current = this.viewer.angles;
+    const angles = preset ?? (request.azimuth !== undefined || request.elevation !== undefined
+      ? { azimuth: request.azimuth ?? current.azimuth, elevation: request.elevation ?? current.elevation }
+      : undefined);
+    this.viewer.fit(angles);
+    return this.viewer.angles;
+  }
+
+  /** The model's appearance over the host's defaults: what the view draws. */
+  private applyLook(): void {
+    const appearance = this.engine?.model.appearance ?? {};
+    this.transparentOn = appearance.xray ?? flag(this.transparent, false);
+    this.edgesOn = appearance.edges ?? flag(this.edges, true);
+    this.viewer?.set({ transparent: this.transparentOn, edges: this.edgesOn, colours: this.colors ?? {}, appearance });
   }
 
   toggleTransparent(): void {
@@ -139,7 +158,10 @@ export class FormaComponent implements OnViewInit, OnChanges<FormaComponent>, On
     this.teardown.push(
       engine.on('change', (model, source) => {
         if (source === 'edit') this.modelChange.emit(model);
-        this.status = 'building…';
+        this.applyLook();
+        const features = JSON.stringify(model.features);
+        if (features !== this.builtFeatures) this.status = 'building…';
+        this.builtFeatures = features;
         markForCheck(this);
       }),
       engine.on('build', (result, summary) => {
@@ -186,7 +208,7 @@ export class FormaComponent implements OnViewInit, OnChanges<FormaComponent>, On
     this.untools?.();
     this.untools = undefined;
     if (!this.engine) return;
-    const tools = formaTools(this.engine);
+    const tools = formaTools(this.engine, { view: { view: (request) => this.view(request) } });
     if (this.registry) {
       this.untools = this.registry.register(tools);
     } else if (this.tools !== 'none' && (globalThis as any).agentTools === undefined) {

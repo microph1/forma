@@ -4,8 +4,8 @@
  */
 import { defineTool, NO_INPUT, type JsonSchema, type Tool } from '@microphi/agent-tools';
 import type { Forma } from './forma';
-import type { Feature, MeasureQuery } from './model';
-import { featureSchema } from './schema';
+import type { Feature, MeasureQuery, ViewAngles, ViewName } from './model';
+import { appearanceSchema, featureSchema } from './schema';
 
 const FRAME = 'Frame: x right, y up, z towards the viewer (front); lengths in the model\'s units (forma_get shows them).';
 
@@ -18,8 +18,13 @@ const selection: JsonSchema = {
   },
 };
 
-/** The forma tools over one engine, ready for `ToolRegistry.register`. */
-export function formaTools(forma: Forma): Tool[] {
+/** The camera, for forma_view: what the element offers. */
+export interface ViewControl {
+  view(request: { view?: ViewName; azimuth?: number; elevation?: number }): ViewAngles;
+}
+
+/** The forma tools over one engine, ready for `ToolRegistry.register`; forma_view only with a view to drive. */
+export function formaTools(forma: Forma, options: { view?: ViewControl } = {}): Tool[] {
   const get = defineTool({
     name: 'forma_get',
     description: [
@@ -109,7 +114,56 @@ export function formaTools(forma: Forma): Tool[] {
     execute: (query) => forma.measure(query),
   });
 
-  return [get, add, update, remove, measure];
+  const appearance = defineTool<{ set?: Record<string, unknown>; replace?: Record<string, unknown> }>({
+    name: 'forma_set_appearance',
+    description: [
+      'Sets the model\'s look, saved with the model: colours, opacity and glow (emissive, for neon or LEDs) per role and per solid,',
+      'edge colour, the background behind the model (a CSS colour or gradient), x-ray, edges and the ground grid.',
+      'It overrides the host page\'s defaults; a solid\'s look overrides its role\'s. No rebuild.',
+      '`set` is merged into the current appearance (role and solid looks key by key, field by field; null removes); `replace` sets it whole.',
+      'Returns the appearance now in force. E.g. { "set": { "background": "linear-gradient(#12002b, #3b0a5e)", "roles": { "wall": { "color": "#1b1035", "edges": "#ff2bd6" } }, "features": { "tweeter": { "emissive": "#00f0ff" } } } }.',
+    ].join(' '),
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        set: { ...appearanceSchema, description: 'Merged into the current appearance; null removes what it names.' },
+        replace: { ...appearanceSchema, description: 'Replaces the whole appearance ({} clears it).' },
+      },
+    },
+    annotations: { idempotentHint: true, title: 'Set the look' },
+    execute: ({ set, replace }) => {
+      if (set && replace) throw new Error('give either set or replace, not both');
+      return { appearance: replace ? forma.setAppearance(replace, { replace: true }) : forma.setAppearance(set ?? {}) };
+    },
+  });
+
+  const tools: Tool[] = [get, add, update, remove, measure, appearance];
+
+  if (options.view) {
+    const view = options.view;
+    tools.push(defineTool<{ view?: ViewName; azimuth?: number; elevation?: number }>({
+      name: 'forma_view',
+      description: [
+        'Points the camera and frames the whole model: a preset view (iso, front, back, left, right, top, bottom) or angles in degrees',
+        '(azimuth 0 = front/+z, 90 = right/+x; elevation 90 = from above). With nothing given, it frames the model from the current angle.',
+        'Returns the angles now in use. The view is not saved with the model.',
+      ].join(' '),
+      inputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          view: { enum: ['iso', 'front', 'back', 'left', 'right', 'top', 'bottom'] },
+          azimuth: { type: 'number', minimum: -360, maximum: 360 },
+          elevation: { type: 'number', minimum: -90, maximum: 90 },
+        },
+      },
+      annotations: { readOnlyHint: true, idempotentHint: true, title: 'Frame the view' },
+      execute: (input) => view.view(input),
+    }));
+  }
+
+  return tools;
 }
 
 /** Anything with agent-tools' `register`: a host's own ToolRegistry. */

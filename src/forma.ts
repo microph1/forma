@@ -7,7 +7,7 @@ import type { KernelLike } from './kernel/protocol';
 import {
   LITRES_PER_CUBIC_UNIT, emptyModel, inputsOf,
   type BuildResult, type Feature, type FeatureResult, type FormaModel, type MeasureQuery, type Measurement,
-  type Bounds, type Role, type Units,
+  type Appearance, type Bounds, type Role, type Units,
 } from './model';
 import { validateModel } from './schema';
 
@@ -55,6 +55,26 @@ export interface FormaListeners {
 }
 
 const clone = <T>(value: T): T => structuredClone(value);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** `patch` merged into `base`, `depth` levels of objects deep; null removes a key, and an emptied object goes too. */
+function merge(base: Record<string, unknown>, patch: Record<string, unknown>, depth: number): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) {
+      delete out[key];
+    } else if (depth > 1 && isRecord(value) && isRecord(out[key])) {
+      const inner = merge(out[key] as Record<string, unknown>, value, depth - 1);
+      if (Object.keys(inner).length) out[key] = inner;
+      else delete out[key];
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
 
 export function summarise(model: FormaModel, result: BuildResult): BuildSummary {
   const units = model.units ?? 'mm';
@@ -155,8 +175,27 @@ export class Forma {
       }
     }
     next.features = next.features.filter((f) => !removed.has(f.id));
+    const looks = next.appearance?.features;
+    if (looks) {
+      for (const id of removed) delete looks[id];
+      if (!Object.keys(looks).length) delete next.appearance!.features;
+    }
     this.commit(next, 'edit');
     return this.rebuild().then((summary) => ({ ...summary, removed: [...removed] }));
+  }
+
+  /**
+   * Changes the model's look; no rebuild. `patch` is merged: role and feature
+   * looks key by key, each look field by field; null removes what it names.
+   * `replace` sets the whole appearance instead.
+   */
+  setAppearance(patch: Record<string, unknown> | null, options: { replace?: boolean } = {}): Appearance {
+    const next = this.model;
+    const merged = options.replace || patch === null ? clone(patch ?? {}) : merge((next.appearance ?? {}) as Record<string, unknown>, clone(patch), 3);
+    if (Object.keys(merged).length) next.appearance = merged as Appearance;
+    else delete next.appearance;
+    this.commit(next, 'edit');
+    return clone(next.appearance ?? {});
   }
 
   /** Volume, area, bounds and centre of mass of the union of `of` minus the union of `minus`, on the current model. */

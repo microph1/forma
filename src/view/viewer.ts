@@ -8,7 +8,7 @@ import {
   Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { Role, SolidMesh } from '../model';
+import type { Appearance, Look, Role, SolidMesh, ViewAngles, ViewName } from '../model';
 
 /** Tints for roles with no colour given: picked by the role's name, stable across builds. */
 const PALETTE = ['#c9a27e', '#7fb3d5', '#9cc69b', '#e3a1a8', '#c3aed6', '#e8c872', '#8fc9c3', '#d79f6d'];
@@ -25,7 +25,30 @@ export function colourOf(role: Role, colours: Record<string, string> = {}): stri
 export interface ViewOptions {
   transparent: boolean;
   edges: boolean;
+  /** The host's role colours: defaults under the model's appearance. */
   colours: Record<string, string>;
+  /** The model's look; `xray` and `edges` in it are resolved by the caller into the two flags above. */
+  appearance: Appearance;
+}
+
+
+
+export const VIEWS: Record<ViewName, ViewAngles> = {
+  iso: { azimuth: 35, elevation: 25 },
+  front: { azimuth: 0, elevation: 0 },
+  back: { azimuth: 180, elevation: 0 },
+  right: { azimuth: 90, elevation: 0 },
+  left: { azimuth: -90, elevation: 0 },
+  top: { azimuth: 0, elevation: 90 },
+  bottom: { azimuth: 0, elevation: -90 },
+};
+
+const RAD = Math.PI / 180;
+
+function directionOf({ azimuth, elevation }: ViewAngles): Vector3 {
+  // keep off the poles, where the orbit's up vector is undefined
+  const el = Math.max(-89.9, Math.min(89.9, elevation)) * RAD;
+  return new Vector3(Math.cos(el) * Math.sin(azimuth * RAD), Math.sin(el), Math.cos(el) * Math.cos(azimuth * RAD));
 }
 
 export class Viewer {
@@ -38,7 +61,7 @@ export class Viewer {
   private readonly resize: ResizeObserver;
   private frame = 0;
   private fitted = false;
-  private options: ViewOptions = { transparent: false, edges: true, colours: {} };
+  private options: ViewOptions = { transparent: false, edges: true, colours: {}, appearance: {} };
 
   constructor(private readonly container: HTMLElement) {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -109,13 +132,20 @@ export class Viewer {
     this.request();
   }
 
-  /** Frames the whole model from a three-quarter view. */
-  fit(): void {
+  /** Where the camera looks from now. */
+  get angles(): ViewAngles {
+    const d = this.camera.position.clone().sub(this.controls.target).normalize();
+    const round = (v: number) => Math.round(v * 10) / 10;
+    return { azimuth: round(Math.atan2(d.x, d.z) / RAD), elevation: round(Math.asin(Math.max(-1, Math.min(1, d.y))) / RAD) };
+  }
+
+  /** Frames the whole model, from these angles or from where the camera looks now. */
+  fit(angles?: ViewAngles): void {
     const box = new Box3().setFromObject(this.model);
     if (box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new Sphere());
     const distance = sphere.radius / Math.sin((this.camera.fov * Math.PI) / 360) * 1.15;
-    const direction = new Vector3(1, 0.75, 1.5).normalize();
+    const direction = directionOf(angles ?? (this.fitted ? this.angles : VIEWS.iso));
     this.camera.position.copy(sphere.center).addScaledVector(direction, distance);
     this.camera.near = distance / 100;
     this.camera.far = distance * 100;
@@ -142,18 +172,28 @@ export class Viewer {
   }
 
   private style(): void {
-    const { transparent, edges, colours } = this.options;
+    const { transparent, edges, colours, appearance } = this.options;
     for (const group of this.model.children) {
       const [surface, lines] = group.children as [Mesh<BufferGeometry, MeshStandardMaterial>, LineSegments<BufferGeometry, LineBasicMaterial>];
+      const role = surface.userData['role'] as string;
+      const look: Look = { ...appearance.roles?.[role], ...appearance.features?.[surface.userData['id'] as string] };
       const material = surface.material;
-      material.color = new Color(colourOf(surface.userData['role'] as string, colours));
-      material.transparent = transparent;
-      material.opacity = transparent ? 0.28 : 1;
-      material.depthWrite = !transparent;
+      const opacity = look.opacity ?? (transparent ? 0.28 : 1);
+      material.color = new Color(look.color ?? colourOf(role, colours));
+      material.emissive = new Color(look.emissive ?? 0x000000);
+      material.emissiveIntensity = look.emissive ? 1 : 0;
+      material.transparent = opacity < 1;
+      material.opacity = opacity;
+      material.depthWrite = opacity >= 1;
       material.needsUpdate = true;
-      lines.visible = edges || transparent;
-      lines.material.opacity = transparent ? 0.9 : 0.75;
+      surface.visible = opacity > 0;
+      const edgeColour = look.edges ?? appearance.edgeColor;
+      lines.material.color = new Color(edgeColour ?? 0x1d232b);
+      lines.visible = edges || transparent || look.edges !== undefined;
+      lines.material.opacity = edgeColour ? 1 : transparent ? 0.9 : 0.75;
     }
+    this.container.style.background = appearance.background ?? '';
+    if (this.grid) this.grid.visible = appearance.grid !== false;
   }
 
   private placeGrid(): void {
@@ -173,6 +213,7 @@ export class Viewer {
       const material = this.grid.material as LineBasicMaterial;
       material.transparent = true;
       material.opacity = 0.5;
+      this.grid.visible = this.options.appearance.grid !== false;
       this.scene.add(this.grid);
     }
     const centre = box.getCenter(new Vector3());

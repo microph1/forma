@@ -21,9 +21,9 @@ beforeEach(async () => {
 const call = <T = BuildSummary>(name: string, input: unknown) => tools.call(name, input) as Promise<T>;
 
 describe('forma tools', () => {
-  it('publishes five tools', () => {
+  it('publishes six tools without a view', () => {
     expect(tools.list().map((t) => t.name)).toEqual([
-      'forma_get', 'forma_add_features', 'forma_update_feature', 'forma_remove_features', 'forma_measure',
+      'forma_get', 'forma_add_features', 'forma_update_feature', 'forma_remove_features', 'forma_measure', 'forma_set_appearance',
     ]);
   });
 

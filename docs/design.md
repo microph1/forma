@@ -71,6 +71,16 @@ type Feature = { id: string; name?: string; role?: string; hidden?: boolean } & 
 - **Errors** stay with their feature: a failing feature reports why, the
   features that use it report `input "x" failed`, and everything else builds.
 
+## Appearance
+
+The model may carry `appearance`: its own look, saved with it, so a host
+stores it as is. Role and solid looks (`color`, `opacity`, `emissive`,
+`edges`), `background` (CSS colour or gradient), `xray`, `edges`,
+`edgeColor`, `grid`. Precedence: solid look > role look > the host's
+`colors` > a stable colour from the role's name; `xray`/`edges` override the
+element's inputs. Changing it does not rebuild. The camera is not part of
+the model: `forma_view` frames it for the agent's session.
+
 ## Measuring
 
 `forma_measure` (and `Forma.measure`) measures the union of `of` minus the
@@ -86,6 +96,8 @@ it, is `{ of: { roles: ['air'] }, minus: { roles: ['part'] } }`.
 | `forma_get` | the tree and the last rebuild | 1 |
 | `forma_add_features`, `forma_update_feature`, `forma_remove_features` | edit it; answer the rebuild: per feature ok or its error, the solids with volumes | 1 |
 | `forma_measure` | volume, area, bounds, centre of mass of any selection, minus another | 1 |
+| `forma_set_appearance` | the model's look, saved with it (role and solid colours, opacity, glow, edges, background, x-ray, grid); no rebuild | 1 |
+| `forma_view` | frame the model from a preset view or azimuth/elevation (element only; not saved) | 1 |
 | `forma_section` | a cut through the model on a plane, as outlines | 2 |
 | `forma_render` | an image of the model from a view (iso, front, side, top), optionally sectioned: how an agent sees its work | 2 |
 | `forma_export` | STEP (CNC, CAD tools) or STL (3D printing) | 2 |

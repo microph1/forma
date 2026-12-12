@@ -14,7 +14,7 @@ class FormaApp {}
 bootstrap(FormaApp);
 
 export * from './model';
-export { validateModel, validateFeature, featureSchema, profileSchema, planeSchema } from './schema';
+export { validateModel, validateFeature, validateAppearance, featureSchema, profileSchema, planeSchema, appearanceSchema, lookSchema } from './schema';
 export { Forma, FormaError, summarise } from './forma';
 export type { BuildSummary, SolidSummary, ChangeSource, FormaListeners } from './forma';
 export { WorkerKernel } from './kernel/client';
@@ -23,7 +23,7 @@ export type { KernelLike } from './kernel/protocol';
 export { formaTools } from './tools';
 export { colourOf } from './view/viewer';
 export { VERSION } from './version';
-export type { ToolRegistryLike } from './tools';
+export type { ToolRegistryLike, ViewControl } from './tools';
 
 /** `<phi-forma>` as the host page sees it. */
 export interface PhiFormaElement extends HTMLElement {

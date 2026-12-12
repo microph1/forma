@@ -189,6 +189,41 @@ export function validateFeature(feature: unknown, path = 'feature'): string[] {
   return problems;
 }
 
+const colour = (description: string): JsonSchema => ({ type: 'string', minLength: 1, maxLength: 64, description });
+
+export const lookSchema: JsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    color: colour('CSS colour of the surface.'),
+    opacity: { type: 'number', minimum: 0, maximum: 1, description: '0 invisible … 1 opaque.' },
+    emissive: colour('CSS colour the surface glows with regardless of light (neon, LEDs).'),
+    edges: colour('CSS colour of its edges.'),
+  },
+};
+
+const looks = (description: string): JsonSchema => ({ type: 'object', description, additionalProperties: lookSchema });
+
+export const appearanceSchema: JsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  description: 'The model\'s look, saved with it; overrides the host\'s defaults. A feature\'s look overrides its role\'s.',
+  properties: {
+    roles: looks('Role → look.'),
+    features: looks('Solid (feature id) → look.'),
+    background: { type: 'string', maxLength: 512, description: 'CSS colour or gradient behind the model, e.g. "linear-gradient(#1a0b2e, #ff2bd6)".' },
+    xray: { type: 'boolean', description: 'See-through solids.' },
+    edges: { type: 'boolean', description: 'Draw edges.' },
+    edgeColor: colour('Default CSS colour of edges.'),
+    grid: { type: 'boolean', description: 'Draw the ground grid; default true.' },
+  },
+};
+
+/** Every problem with an appearance, as `path: problem`. */
+export function validateAppearance(appearance: unknown, path = 'appearance'): string[] {
+  return validate(appearanceSchema, appearance, path);
+}
+
 /**
  * Every problem with a model, as `path: problem`: shape per op, unique ids,
  * and inputs that name an earlier feature. None: it is valid.
@@ -201,6 +236,7 @@ export function validateModel(model: unknown): string[] {
   const problems: string[] = [];
   if (m.version !== 1) problems.push('model.version: expected 1');
   if (m.units !== undefined && !['mm', 'cm', 'm', 'in'].includes(m.units)) problems.push('model.units: expected one of "mm", "cm", "m", "in"');
+  if (m.appearance !== undefined) problems.push(...validateAppearance(m.appearance, 'model.appearance'));
   if (!Array.isArray(m.features)) {
     problems.push('model.features: expected an array');
     return problems;

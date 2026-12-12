@@ -74,10 +74,10 @@ side effect (`import '@microphi/forma'`) and copy `dist/forma.worker.js` and
 |---|---|
 | `model` | the model to show: an object, or JSON in the attribute. Setting it does not fire `model-change`. |
 | `forma` | the engine: read it back (`cad.forma.measure(...)`), or give your own to share it |
-| `transparent` | see-through solids (x-ray) |
+| `transparent` | see-through solids (x-ray); the model's `appearance.xray` overrides it |
 | `edges` | draw edges; default `true` |
 | `controls` | the fit / x-ray / edges buttons; default `true` |
-| `colors` | role → CSS colour; other roles get a stable colour from their name |
+| `colors` | role → CSS colour, as defaults under the model's `appearance`; other roles get a stable colour from their name |
 | `tools` | `auto` (default): expose the tools as `window.agentTools` unless the page already has it; `none` |
 | `registry` | register the tools in this `ToolRegistry` (the host's) instead |
 | `worker-src`, `wasm-src` | where the kernel worker and its WASM are served |
@@ -154,6 +154,15 @@ measurable by id. Every feature takes `id`, and optionally `name`, `role`
 (default: its target's, else `solid`) and `hidden` (built and measured, not
 drawn).
 
+### Appearance
+
+`appearance` (optional) is the model's own look, saved with it and set by
+`forma_set_appearance` or `Forma.setAppearance(patch)` (no rebuild):
+`roles` and `features` map a role or a solid's id to `{ color, opacity,
+emissive, edges }`, plus `background` (a CSS colour or gradient), `xray`,
+`edges`, `edgeColor` and `grid`. It overrides the element's `colors`,
+`transparent` and `edges`; a solid's look overrides its role's.
+
 ## Agent tools
 
 | Tool | |
@@ -163,6 +172,8 @@ drawn).
 | `forma_update_feature` | merge changes into one feature; `null` removes a property |
 | `forma_remove_features` | remove features; `cascade` removes those that use them |
 | `forma_measure` | volume, litres, area, bounds, centre of mass of `of` minus `minus` |
+| `forma_set_appearance` | the model's look, saved with it: per-role and per-solid colour, opacity, glow (`emissive`), edge colour; background (CSS colour or gradient), x-ray, edges, grid |
+| `forma_view` | frame the model from a preset (iso, front, back, left, right, top, bottom) or azimuth/elevation; only where there is a view (the element) |
 
 An agent reads `agentTools.help()`, then `agentTools.describe('forma_add_features')`
 for the full schema of every op. Edits answer the rebuild: per-feature ok or

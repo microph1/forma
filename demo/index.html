@@ -78,7 +78,7 @@
     const fmt = (n, d = 2) => n.toLocaleString(undefined, { maximumFractionDigits: d });
     cad.addEventListener('rebuild', async ({ detail }) => {
       document.getElementById('solids').innerHTML = '<tr><th>solid</th><th>role</th><th class="n">litres</th></tr>' + detail.solids.map((s) =>
-        `<tr><td>${s.name ?? s.id}</td><td><span class="swatch" style="background:${colourOf(s.role, cad.colors)}"></span>${s.role}</td><td class="n">${fmt(s.litres, 3)}</td></tr>`).join('');
+        `<tr><td>${s.name ?? s.id}</td><td><span class="swatch" style="background:${cad.forma.model.appearance?.roles?.[s.role]?.color ?? colourOf(s.role, cad.colors)}"></span>${s.role}</td><td class="n">${fmt(s.litres, 3)}</td></tr>`).join('');
       document.getElementById('json').textContent = JSON.stringify(cad.forma.model, null, 2);
       const air = await cad.forma.measure({ of: { roles: ['air'] }, minus: { roles: ['part'] } });
       document.getElementById('air').textContent = `${fmt(air.litres, 3)} L`;

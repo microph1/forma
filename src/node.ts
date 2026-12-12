@@ -44,6 +44,6 @@ export { Forma, FormaError, summarise } from './forma';
 export type { BuildSummary, SolidSummary, ChangeSource, FormaListeners } from './forma';
 export type { KernelLike } from './kernel/protocol';
 export { formaTools } from './tools';
-export type { ToolRegistryLike } from './tools';
-export { validateModel, validateFeature, featureSchema, profileSchema, planeSchema } from './schema';
+export type { ToolRegistryLike, ViewControl } from './tools';
+export { validateModel, validateFeature, validateAppearance, featureSchema, profileSchema, planeSchema, appearanceSchema, lookSchema } from './schema';
 export * from './model';

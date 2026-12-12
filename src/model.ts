@@ -94,11 +94,44 @@ export const OPS: readonly Op[] = [
   'union', 'subtract', 'intersect', 'shell', 'fillet', 'chamfer', 'transform',
 ];
 
+/** How a solid is drawn. Colours are CSS colours (`#ff2bd6`, `rgb(…)`, `hotpink`). */
+export interface Look {
+  color?: string;
+  /** 0 (invisible) to 1 (opaque); default 1, or the x-ray opacity. */
+  opacity?: number;
+  /** A colour the surface gives off whatever the light: neon, LEDs. */
+  emissive?: string;
+  /** Edge colour for this solid. */
+  edges?: string;
+}
+
+/**
+ * The model's own look, kept with it. It overrides the host's defaults (the
+ * element's `colors`, `transparent`, `edges`); a feature's look overrides its role's.
+ */
+export interface Appearance {
+  /** Role → look. */
+  roles?: Record<Role, Look>;
+  /** Solid (feature id) → look. */
+  features?: Record<string, Look>;
+  /** Behind the model: a CSS colour or gradient (`linear-gradient(#1a0b2e, #ff2bd6)`). */
+  background?: string;
+  /** See-through solids. */
+  xray?: boolean;
+  /** Draw edges. */
+  edges?: boolean;
+  /** Default edge colour. */
+  edgeColor?: string;
+  /** Draw the ground grid; default true. */
+  grid?: boolean;
+}
+
 export interface FormaModel {
   version: 1;
   /** Default `mm`. */
   units?: Units;
   features: Feature[];
+  appearance?: Appearance;
 }
 
 export function emptyModel(units: Units = 'mm'): FormaModel {
@@ -209,3 +242,11 @@ export interface Measurement {
   bounds?: Bounds;
   centreOfMass?: Vec3;
 }
+
+// ---------------------------------------------------------------------------
+// The view (not part of the model)
+
+export type ViewName = 'iso' | 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
+
+/** Where the camera looks from, in degrees: azimuth 0 is the front (+z), 90 the right (+x); elevation 90 looks straight down. */
+export interface ViewAngles { azimuth: number; elevation: number }
