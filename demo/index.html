@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>forma demo</title>
+  <style>
+    :root { color-scheme: light; --line: #d9dde3; --muted: #66707c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 380px; font: 13px/1.45 system-ui, sans-serif; color: #232a33; background: #f3f4f6; }
+    phi-forma { height: 100vh; background: linear-gradient(#fbfbfc, #e9ecef); }
+    aside { border-left: 1px solid var(--line); background: #fff; display: flex; flex-direction: column; min-height: 0; }
+    header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0 0 4px; font-size: 15px; }
+    p { margin: 0; color: var(--muted); }
+    code { font: 12px ui-monospace, monospace; background: #f1f3f5; padding: 1px 4px; border-radius: 3px; }
+    section { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+    h2 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    td, th { text-align: left; padding: 2px 4px; border-bottom: 1px solid #f0f1f3; }
+    td.n { text-align: right; }
+    .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+    pre { margin: 0; flex: 1; overflow: auto; padding: 10px 16px; font: 11px/1.4 ui-monospace, monospace; background: #fafbfc; }
+    button { font: inherit; padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+    #air { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <phi-forma id="cad"></phi-forma>
+  <aside>
+    <header>
+      <h1>forma</h1>
+      <p>Agent-first CAD. Agents edit the model through <code>window.agentTools</code>: try <code>agentTools.help()</code> in the console.</p>
+    </header>
+    <section>
+      <h2>Solids</h2>
+      <table id="solids"></table>
+      <p style="margin-top:6px">Air less parts: <span id="air">…</span></p>
+    </section>
+    <section>
+      <button id="reset">Reset the example</button>
+      <button id="port">Agent: widen the port</button>
+    </section>
+    <pre id="json"></pre>
+  </aside>
+
+  <script type="module">
+    import '../dist/forma.js';
+    import { colourOf } from '../dist/forma.js';
+
+    // A generic example: a rounded enclosure with walls, the air inside it, and a flared port in the air.
+    const example = {
+      version: 1,
+      units: 'mm',
+      features: [
+        { id: 'body', op: 'extrude', name: 'Body', profile: { shape: 'rect', width: 220, height: 340, radius: 30 }, plane: { plane: 'XY', offset: -130 }, distance: 260 },
+        { id: 'shell', op: 'shell', target: 'body', thickness: 18, role: 'wall' },
+        { id: 'port-hole', op: 'cylinder', diameter: 70, length: 40, at: [0, -110, 120] },
+        { id: 'driver-hole', op: 'cylinder', diameter: 110, length: 40, at: [0, 60, 120] },
+        { id: 'walls', op: 'subtract', name: 'Walls', target: 'shell', tools: ['port-hole', 'driver-hole'] },
+        { id: 'cavity', op: 'extrude', name: 'Cavity', profile: { shape: 'rect', width: 184, height: 304, radius: 12 }, plane: { plane: 'XY', offset: -112 }, distance: 224, role: 'air' },
+        { id: 'port', op: 'loft', name: 'Port', role: 'part', sections: [
+          { profile: { shape: 'circle', diameter: 70, at: [0, -110] }, plane: { plane: 'XY', offset: 130 } },
+          { profile: { shape: 'circle', diameter: 50, at: [0, -110] }, plane: { plane: 'XY', offset: 60 } },
+          { profile: { shape: 'circle', diameter: 50, at: [0, -110] }, plane: { plane: 'XY', offset: -40 } },
+        ] },
+        { id: 'bore', op: 'cylinder', diameter: 44, length: 200, at: [0, -110, 40] },
+        { id: 'tube', op: 'subtract', name: 'Port tube', target: 'port', tools: ['bore'] },
+        { id: 'driver', op: 'cylinder', name: 'Driver', diameter: 104, length: 50, at: [0, 60, 105], role: 'part' },
+      ],
+    };
+
+    const cad = document.getElementById('cad');
+    const stored = (() => { try { return JSON.parse(localStorage.getItem('forma-demo') ?? 'null'); } catch { return null; } })();
+    cad.colors = { wall: '#c9a27e', air: '#7fb3d5', part: '#5d6b7a' };
+    cad.model = stored ?? example;
+
+    const fmt = (n, d = 2) => n.toLocaleString(undefined, { maximumFractionDigits: d });
+    cad.addEventListener('rebuild', async ({ detail }) => {
+      document.getElementById('solids').innerHTML = '<tr><th>solid</th><th>role</th><th class="n">litres</th></tr>' + detail.solids.map((s) =>
+        `<tr><td>${s.name ?? s.id}</td><td><span class="swatch" style="background:${colourOf(s.role, cad.colors)}"></span>${s.role}</td><td class="n">${fmt(s.litres, 3)}</td></tr>`).join('');
+      document.getElementById('json').textContent = JSON.stringify(cad.forma.model, null, 2);
+      const air = await cad.forma.measure({ of: { roles: ['air'] }, minus: { roles: ['part'] } });
+      document.getElementById('air').textContent = `${fmt(air.litres, 3)} L`;
+    });
+    // the host persists edits made by agents
+    cad.addEventListener('model-change', ({ detail }) => localStorage.setItem('forma-demo', JSON.stringify(detail)));
+
+    document.getElementById('reset').onclick = () => { localStorage.removeItem('forma-demo'); cad.model = structuredClone(example); };
+    document.getElementById('port').onclick = () => agentTools.call('forma_update_feature', {
+      id: 'port',
+      set: { sections: example.features.find((f) => f.id === 'port').sections.map((s, i) => ({ ...s, profile: { ...s.profile, diameter: s.profile.diameter + (i === 0 ? 20 : 10) } })) },
+    }).then((r) => console.log('forma_update_feature', r));
+  </script>
+</body>
+</html>
