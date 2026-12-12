@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/@lerna-lite/cli/schemas/lerna-schema.json",
+  "version": "0.1.0",
+  "packages": [
+    "."
+  ],
+  "npmClient": "npm",
+  "command": {
+    "version": {
+      "conventionalCommits": true,
+      "changelogPreset": "conventionalcommits",
+      "message": "chore(release): %s",
+      "allowBranch": "main",
+      "push": true,
+      "syncWorkspaceLock": true
+    }
+  }
+}

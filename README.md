@@ -193,12 +193,13 @@ npm start         # the demo at http://localhost:8800/demo/, rebuilt on change
 npm run build     # dist/ (bundles) and lib/ (types)
 ```
 
-To release, bump the version and push the tag; the Release workflow tests,
-builds, packs and attaches the tarball:
+To release, run lerna-lite on `main`. It picks the next version from the
+Conventional Commits since the last tag, writes `CHANGELOG.md`, then commits,
+tags `vX.Y.Z` and pushes. The tag starts the Release workflow, which tests,
+builds, packs and attaches the tarball to a GitHub Release:
 
 ```sh
-npm version patch   # or minor / major: commits and tags vX.Y.Z
-git push --follow-tags
+npm run release            # or: npm run release -- minor
 ```
 
 The design, and what comes next (sections, renders for agents, STEP/STL
