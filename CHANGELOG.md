@@ -1,7 +1,16 @@
-# Change Log
+# Changelog
 
-All notable changes to this project will be documented in this file.
-See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
+All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
+
+## [0.1.2](https://github.com/microph1/forma/compare/v0.1.1...v0.1.2) (2026-12-13)
+
+### Features
+
+* **demo:** a showcase demo with three models and scripted agent moves ([cb13048](https://github.com/microph1/forma/commit/cb130483cace18a1c3a64273376a0df2fce28fc2))
+
+### Bug Fixes
+
+* **kernel:** an over-thick shell says to try a thinner wall ([d277c1d](https://github.com/microph1/forma/commit/d277c1d5248c9760daee3fac84507f2f902bbcd4))
 
 ## [0.1.1](https://github.com/microph1/forma/compare/v0.1.0...v0.1.1) (2026-12-13)
 
@@ -13,4 +22,3 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### Bug Fixes
 
 * **engine:** measure reuses an unchanged build, and dispose leaves nothing to reject ([8f88127](https://github.com/microph1/forma/commit/8f88127b5b009830594fdead3aecf3867e64dc49))
-
