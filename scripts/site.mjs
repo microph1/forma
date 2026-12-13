@@ -56,7 +56,7 @@ rmSync(server, { recursive: true, force: true });
 
 // the demo, on the released files
 mkdirSync(`${out}demo`);
-for (const file of readdirSync(`${root}demo`)) {
+for (const file of readdirSync(`${root}demo`).filter((f) => !f.endsWith('.d.ts'))) {
   writeFileSync(`${out}demo/${file}`, readFileSync(`${root}demo/${file}`, 'utf8').replaceAll('../dist/forma.js', `/v${version}/forma.js`));
 }
 

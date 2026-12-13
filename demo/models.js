@@ -3,7 +3,7 @@
 
 // A bookshelf speaker centred at x = cx: a walnut cabinet, the air inside it,
 // a cone woofer, a dome tweeter and a bass port. Feature ids start with p.
-const speaker = (p, cx) => {
+export const speaker = (p, cx) => {
   const ring = (id, d, inner, y, z) => [
     { id: `${id}-o`, op: 'cylinder', diameter: d, length: 4, at: [cx, y, z] },
     { id: `${id}-i`, op: 'cylinder', diameter: inner, length: 6, at: [cx, y, z] },
@@ -37,7 +37,7 @@ const speaker = (p, cx) => {
   ];
 };
 
-const speakerLooks = (p) => ({
+export const speakerLooks = (p) => ({
   [`${p}-woofer-frame`]: { color: '#8d959e', opacity: 1 }, [`${p}-tweeter-plate`]: { color: '#8d959e', opacity: 1 },
   [`${p}-surround`]: { color: '#141518', opacity: 1 }, [`${p}-cone`]: { color: '#2b2f36', opacity: 1 },
   [`${p}-cap`]: { color: '#1d2025', opacity: 1 }, [`${p}-magnet`]: { color: '#5b636d', opacity: 1 },
