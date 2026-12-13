@@ -208,13 +208,14 @@ npm start         # the demo at http://localhost:8800/demo/, rebuilt on change
 npm run build     # dist/ (bundles) and lib/ (types)
 ```
 
-To release, run lerna-lite on `main`. It picks the next version from the
-Conventional Commits since the last tag, writes `CHANGELOG.md`, then commits,
-tags `vX.Y.Z` and pushes. The tag starts the Release workflow, which tests,
-builds, packs and attaches the tarball to a GitHub Release:
+To release, run commit-and-tag-version on `main`. It picks the next version
+from the Conventional Commits since the last tag, writes `CHANGELOG.md`, then
+commits and tags `vX.Y.Z`, and `postrelease` pushes both. The tag starts the
+Release workflow, which tests, builds, packs, attaches the tarball to a GitHub
+Release and deploys forma.microphi.io:
 
 ```sh
-npm run release            # or: npm run release -- minor
+npm run release            # or: npm run release -- --release-as minor
 ```
 
 The site at forma.microphi.io lives in `site/` (Flux, prerendered to

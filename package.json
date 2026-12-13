@@ -61,25 +61,24 @@
     "test:ci": "vitest run",
     "start": "node scripts/build.mjs --serve",
     "prepare": "npm run build",
-    "release": "lerna version",
+    "release": "commit-and-tag-version",
     "test:dist": "node test/dist-node.mjs",
     "site": "node scripts/site.mjs",
-    "site:serve": "node scripts/site.mjs --serve"
+    "site:serve": "node scripts/site.mjs --serve",
+    "postrelease": "git push --follow-tags --atomic origin main"
   },
   "dependencies": {
     "@microphi/agent-tools": "github:microph1/agent-tools"
   },
   "devDependencies": {
-    "@lerna-lite/cli": "^5.9.1",
-    "@lerna-lite/version": "^5.9.1",
     "@microphi/di": "^2.16.0",
     "@microphi/flux": "^3.4.0",
     "@types/node": "^22.10.0",
     "@types/three": "^0.187.0",
     "aws-cdk": "^2.1150.0",
     "aws-cdk-lib": "^2.279.0",
+    "commit-and-tag-version": "^13.6.0",
     "constructs": "^10.8.1",
-    "conventional-changelog-conventionalcommits": "^10.4.1",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "reflect-metadata": "^0.2.2",
