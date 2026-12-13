@@ -92,7 +92,7 @@ export const models = [
       units: 'mm',
       features: [...speaker('L', -200), ...speaker('R', 200), ...amplifier],
       appearance: {
-        roles: { wall: { color: '#7a4a2a', opacity: 0.35 }, air: { color: '#7fb3d5', opacity: 0.12 }, amp: { color: '#2a2e33', opacity: 1 } },
+        roles: { wall: { color: '#7a4a2a' }, air: { color: '#7fb3d5', opacity: 0.12 }, amp: { color: '#2a2e33', opacity: 1 } },
         features: { ...speakerLooks('L'), ...speakerLooks('R'), ...ampLooks },
         xray: true,
         background: 'linear-gradient(#f4f1ec, #d8d1c6)',
@@ -121,7 +121,7 @@ export const models = [
       {
         label: 'Night mode',
         say: 'Lights down: dark room, glowing meter.',
-        calls: [['forma_set_appearance', { set: { background: 'radial-gradient(#2a2320, #0b0908)', grid: false, roles: { wall: { color: '#4a2c18', opacity: 0.5, edges: '#a0683e' } }, features: { 'amp-vu': { color: '#ffb000', emissive: '#ffb000' } } } }]],
+        calls: [['forma_set_appearance', { set: { background: 'radial-gradient(#2a2320, #0b0908)', grid: false, roles: { wall: { color: '#4a2c18', edges: '#a0683e' } }, features: { 'amp-vu': { color: '#ffb000', emissive: '#ffb000' } } } }]],
       },
       {
         label: 'Make it impossible',
