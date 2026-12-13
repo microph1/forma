@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.6](https://github.com/microph1/forma/compare/v0.1.5...v0.1.6) (2026-12-13)
+
+### Features
+
+* **demo:** binding posts on the back of each speaker ([615ddc5](https://github.com/microph1/forma/commit/615ddc575143ab53e3e8eb84f93e3a0228f3304b))
+
 ## [0.1.5](https://github.com/microph1/forma/compare/v0.1.4...v0.1.5) (2026-12-13)
 
 ### Bug Fixes
