@@ -2,7 +2,7 @@
 // list of forma_* tool calls, made through window.agentTools like an agent would.
 
 // A bookshelf speaker centred at x = cx: a walnut cabinet, the air inside it,
-// a cone woofer, a dome tweeter and a bass port. Feature ids start with p.
+// a cone woofer, a dome tweeter, a bass port and binding posts. Feature ids start with p.
 export const speaker = (p, cx) => {
   const ring = (id, d, inner, y, z) => [
     { id: `${id}-o`, op: 'cylinder', diameter: d, length: 4, at: [cx, y, z] },
@@ -34,7 +34,44 @@ export const speaker = (p, cx) => {
     { id: `${p}-port-pipe`, op: 'cylinder', diameter: 44, length: 110, at: [cx, 40, 55] },
     { id: `${p}-port-bore`, op: 'cylinder', diameter: 38, length: 120, at: [cx, 40, 55] },
     { id: `${p}-port`, op: 'subtract', name: `${p} port`, target: `${p}-port-pipe`, tools: [`${p}-port-bore`], role: 'part' },
+    // binding posts on the back: a terminal plate, + and − posts
+    ...terminals(p, cx),
   ];
+};
+
+const hexagon = (r, x, y) => Array.from({ length: 6 }, (_, i) => [+(x + r * Math.cos(i * Math.PI / 3)).toFixed(2), +(y + r * Math.sin(i * Math.PI / 3)).toFixed(2)]);
+
+// A post, from the back wall (z = −113) outwards: gold hex base, insulator, chamfered cap, gold tip bored for a banana plug.
+const post = (p, sign, x, y) => {
+  const q = `${p}-post-${sign}`;
+  return [
+    { id: `${q}-hex`, op: 'extrude', profile: { shape: 'polygon', points: hexagon(9, x, y) }, plane: { plane: 'XY', offset: -116 }, distance: 3, role: 'terminal' },
+    { id: `${q}-insulator`, op: 'cylinder', diameter: 16, length: 6, at: [x, y, -119], role: 'terminal' },
+    { id: `${q}-knob`, op: 'cylinder', diameter: 18, length: 10, at: [x, y, -127] },
+    { id: `${q}-cap`, op: 'chamfer', name: `${p} ${sign === 'plus' ? '+' : '−'} post`, target: `${q}-knob`, radius: 1.2, role: 'terminal' },
+    { id: `${q}-pin`, op: 'cylinder', diameter: 8, length: 6, at: [x, y, -135] },
+    { id: `${q}-socket`, op: 'cylinder', diameter: 4, length: 8, at: [x, y, -137] },
+    { id: `${q}-tip`, op: 'subtract', target: `${q}-pin`, tools: [`${q}-socket`], role: 'terminal' },
+  ];
+};
+
+const terminals = (p, cx) => [
+  { id: `${p}-terminal-blank`, op: 'box', size: [64, 40, 3], at: [cx, 72, -111.5] },
+  { id: `${p}-terminal-plate`, op: 'fillet', name: `${p} terminal plate`, target: `${p}-terminal-blank`, radius: 6, along: 'z', role: 'terminal' },
+  ...post(p, 'plus', cx - 16, 72),
+  ...post(p, 'minus', cx + 16, 72),
+];
+
+const terminalLooks = (p) => {
+  const gold = { color: '#d9b44a', opacity: 1 };
+  const looks = { [`${p}-terminal-plate`]: { color: '#b9bfc6', opacity: 1 } };
+  for (const sign of ['plus', 'minus']) Object.assign(looks, {
+    [`${p}-post-${sign}-hex`]: gold,
+    [`${p}-post-${sign}-tip`]: gold,
+    [`${p}-post-${sign}-insulator`]: { color: '#1a1a1a', opacity: 1 },
+    [`${p}-post-${sign}-cap`]: { color: sign === 'plus' ? '#b3121b' : '#151515', opacity: 1 },
+  });
+  return looks;
 };
 
 export const speakerLooks = (p) => ({
@@ -43,6 +80,7 @@ export const speakerLooks = (p) => ({
   [`${p}-cap`]: { color: '#1d2025', opacity: 1 }, [`${p}-magnet`]: { color: '#5b636d', opacity: 1 },
   [`${p}-dome`]: { color: '#d9dcdf', opacity: 1 }, [`${p}-tweeter-magnet`]: { color: '#5b636d', opacity: 1 },
   [`${p}-port`]: { color: '#1b1d21', opacity: 1 },
+  ...terminalLooks(p),
 });
 
 // The amplifier between them: chassis on feet, front panel, VU meter, knobs, LED, heatsink.
@@ -84,7 +122,7 @@ export const models = [
   {
     key: 'stereo',
     title: 'Stereo set',
-    blurb: 'Two bookshelf speakers and an amplifier, 76 features. Each cabinet is shelled into walls around its air; the woofers have a revolved surround, a lofted cone shelled open and a magnet. forma measures the air left in both cabinets, exactly.',
+    blurb: 'Two bookshelf speakers and an amplifier, over a hundred features. Each cabinet is shelled into walls around its air; the woofers have a revolved surround, a lofted cone shelled open and a magnet, and binding posts wait on the back. forma measures the air left in both cabinets, exactly.',
     ops: ['extrude', 'shell', 'loft', 'revolve', 'transform', 'fillet', 'union', 'subtract'],
     query: { label: 'Net air, both cabinets', unit: 'L', of: { roles: ['air'] }, minus: { roles: ['part'] } },
     model: {
@@ -111,6 +149,14 @@ export const models = [
         calls: [
           ['forma_add_features', { features: [brace('L', -200), brace('R', 200)] }],
           ['forma_measure', { of: { roles: ['air'] }, minus: { roles: ['part'] } }],
+        ],
+      },
+      {
+        label: 'Look at the back',
+        say: 'Turn round to the binding posts and tell me how much metal and plastic they are.',
+        calls: [
+          ['forma_view', { azimuth: 205, elevation: 12 }],
+          ['forma_measure', { of: { roles: ['terminal'] } }],
         ],
       },
       {
