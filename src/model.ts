@@ -126,6 +126,26 @@ export interface Appearance {
   grid?: boolean;
 }
 
+/**
+ * `over` laid on `under`: each key of `over` wins, and per role or feature
+ * the looks merge field by field. `<phi-forma>` draws the model's appearance
+ * over the host's `appearance` this way.
+ */
+export function overlayAppearance(under: Appearance = {}, over: Appearance = {}): Appearance {
+  const looks = (a?: Record<string, Look>, b?: Record<string, Look>): Record<string, Look> | undefined => {
+    if (!a || !b) return b ?? a;
+    const out: Record<string, Look> = { ...a };
+    for (const [key, look] of Object.entries(b)) out[key] = { ...a[key], ...look };
+    return out;
+  };
+  const out: Appearance = { ...under, ...over };
+  const roles = looks(under.roles, over.roles);
+  const features = looks(under.features, over.features);
+  if (roles) out.roles = roles;
+  if (features) out.features = features;
+  return out;
+}
+
 export interface FormaModel {
   version: 1;
   /** Default `mm`. */

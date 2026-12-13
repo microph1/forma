@@ -76,7 +76,8 @@ type Feature = { id: string; name?: string; role?: string; hidden?: boolean } & 
 The model may carry `appearance`: its own look, saved with it, so a host
 stores it as is. Role and solid looks (`color`, `opacity`, `emissive`,
 `edges`), `background` (CSS colour or gradient), `xray`, `edges`,
-`edgeColor`, `grid`. Precedence: solid look > role look > the host's
+`edgeColor`, `grid`. It is laid over the host's `appearance` input (per key,
+and per look field for each role and solid). Precedence: solid look > role look > the host's
 `colors` > a stable colour from the role's name; `xray`/`edges` override the
 element's inputs. Changing it does not rebuild. The camera is not part of
 the model: `forma_view` frames it for the agent's session.
@@ -106,7 +107,8 @@ it, is `{ of: { roles: ['air'] }, minus: { roles: ['part'] } }`.
 
 `<phi-forma>` is a Flux component (`@microphi/flux`). Inputs: `model` (object
 or JSON attribute), `forma` (share an engine, or read the one it made),
-`transparent`, `edges`, `controls`, `colors` (role → colour), `tools`
+`transparent`, `edges`, `controls`, `colors` (role → colour), `appearance`
+(host look under the model's), `tools`
 (`auto` | `none`), `registry` (register the tools in the host's registry
 instead of exposing them), `worker-src`, `wasm-src`. Outputs: `model-change`
 (an edit; the host persists it), `rebuild` (the build summary),

@@ -6,7 +6,8 @@ import {
 import { expose, ToolRegistry } from '@microphi/agent-tools';
 import { Forma, FormaError, type BuildSummary } from './forma';
 import { WorkerKernel } from './kernel/client';
-import type { FormaModel, ViewAngles, ViewName } from './model';
+import { overlayAppearance, type Appearance, type FormaModel, type ViewAngles, type ViewName } from './model';
+import { validateAppearance } from './schema';
 import { formaTools, type ToolRegistryLike } from './tools';
 import { VIEWS, Viewer } from './view/viewer';
 import { VERSION } from './version';
@@ -53,6 +54,12 @@ export class FormaComponent implements OnViewInit, OnChanges<FormaComponent>, On
   @Input() controls?: boolean | string;
   /** Role → CSS colour. */
   @Input() colors?: Record<string, string>;
+  /**
+   * The host's look (an object, or JSON in the attribute), under the model's own
+   * appearance: the model wins per key, and per role or feature per look field.
+   * For theme-dependent looks that should not be saved with the model.
+   */
+  @Input() appearance?: Appearance | string;
   /** `auto` (default): expose the tools as window.agentTools unless the page already has it. `none`: don't. */
   @Input() tools?: 'auto' | 'none';
   /** Register the tools in this registry instead of exposing them. */
@@ -83,9 +90,11 @@ export class FormaComponent implements OnViewInit, OnChanges<FormaComponent>, On
   private teardown: (() => void)[] = [];
   private untools?: () => void;
   private builtFeatures = '';
+  private hostLook: Appearance = {};
 
   fxOnChanges(changes: Partial<Record<keyof FormaComponent, unknown>>): void {
     this.controlsOn = flag(this.controls, true);
+    if ('appearance' in changes) this.readHostLook();
     if (!this.viewer) return; // the first changes arrive before the view; fxOnViewInit applies them
     this.applyLook();
     const engineChanged = 'forma' in changes && this.forma !== this.engine;
@@ -127,10 +136,24 @@ export class FormaComponent implements OnViewInit, OnChanges<FormaComponent>, On
 
   /** The model's appearance over the host's defaults: what the view draws. */
   private applyLook(): void {
-    const appearance = this.engine?.model.appearance ?? {};
+    const appearance = overlayAppearance(this.hostLook, this.engine?.model.appearance);
     this.transparentOn = appearance.xray ?? flag(this.transparent, false);
     this.edgesOn = appearance.edges ?? flag(this.edges, true);
     this.viewer?.set({ transparent: this.transparentOn, edges: this.edgesOn, colours: this.colors ?? {}, appearance });
+  }
+
+  /** The `appearance` input, parsed and checked: an invalid one is reported and drawn as none. */
+  private readHostLook(): void {
+    this.hostLook = {};
+    if (this.appearance === undefined || this.appearance === null || this.appearance === '') return;
+    try {
+      const look = typeof this.appearance === 'string' ? JSON.parse(this.appearance) as Appearance : this.appearance;
+      const issues = validateAppearance(look);
+      if (issues.length) throw new FormaError('the appearance input is not valid', issues);
+      this.hostLook = look;
+    } catch (error) {
+      this.fail(error);
+    }
   }
 
   toggleTransparent(): void {

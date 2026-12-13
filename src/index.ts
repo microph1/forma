@@ -6,7 +6,7 @@ import 'reflect-metadata';
 import { App, bootstrap } from '@microphi/flux';
 import { FormaComponent } from './forma.component';
 import type { Forma, BuildSummary } from './forma';
-import type { FormaModel } from './model';
+import type { Appearance, FormaModel } from './model';
 
 @App({ declarations: [FormaComponent] })
 class FormaApp {}
@@ -33,6 +33,8 @@ export interface PhiFormaElement extends HTMLElement {
   edges?: boolean | string;
   controls?: boolean | string;
   colors?: Record<string, string>;
+  /** The host's look, under the model's own appearance. */
+  appearance?: Appearance | string;
   tools?: 'auto' | 'none';
   registry?: import('./tools').ToolRegistryLike;
   workerSrc?: string;
