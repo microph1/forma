@@ -238,7 +238,7 @@
       $('moves').innerHTML = m.moves.map((mv, i) => `<button class="move" data-i="${i}"><b>${esc(mv.label)}</b><span>${esc(mv.say)}</span><i>${mv.calls.length} call${mv.calls.length > 1 ? 's' : ''}</i></button>`).join('');
       $('log').innerHTML = '';
       // each model sits elsewhere: frame it from the iso view once built
-      cad.addEventListener('rebuild', () => requestAnimationFrame(() => window.agentTools?.call('forma_view', { view: 'iso' }).catch(() => undefined)), { once: true });
+      cad.addEventListener('rebuild', () => requestAnimationFrame(() => window.agentTools?.call('forma_view', m.view ?? { view: 'iso' }).catch(() => undefined)), { once: true });
       cad.model = (!fresh && stored(m.key)) || structuredClone(m.model);
       if ($('tool').value) $('input').value = exampleFor($('tool').value);
     }

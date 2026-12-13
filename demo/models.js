@@ -1,64 +1,132 @@
 // The demo's models, and the scripted agent moves for each: every move is a
 // list of forma_* tool calls, made through window.agentTools like an agent would.
 
-const port = [
-  { profile: { shape: 'circle', diameter: 70, at: [0, -110] }, plane: { plane: 'XY', offset: 130 } },
-  { profile: { shape: 'circle', diameter: 50, at: [0, -110] }, plane: { plane: 'XY', offset: 60 } },
-  { profile: { shape: 'circle', diameter: 50, at: [0, -110] }, plane: { plane: 'XY', offset: -40 } },
+// A bookshelf speaker centred at x = cx: a walnut cabinet, the air inside it,
+// a cone woofer, a dome tweeter and a bass port. Feature ids start with p.
+const speaker = (p, cx) => {
+  const ring = (id, d, inner, y, z) => [
+    { id: `${id}-o`, op: 'cylinder', diameter: d, length: 4, at: [cx, y, z] },
+    { id: `${id}-i`, op: 'cylinder', diameter: inner, length: 6, at: [cx, y, z] },
+    { id, op: 'subtract', target: `${id}-o`, tools: [`${id}-i`], role: 'part' },
+  ];
+  return [
+    // cabinet
+    { id: `${p}-body`, op: 'extrude', name: `${p} body`, profile: { shape: 'rect', width: 180, height: 300, radius: 20, at: [cx, 150] }, plane: { plane: 'XY', offset: -110 }, distance: 220 },
+    { id: `${p}-shell`, op: 'shell', target: `${p}-body`, thickness: 15 },
+    { id: `${p}-woofer-hole`, op: 'cylinder', diameter: 120, length: 40, at: [cx, 120, 100] },
+    { id: `${p}-tweeter-hole`, op: 'cylinder', diameter: 36, length: 40, at: [cx, 235, 100] },
+    { id: `${p}-port-hole`, op: 'cylinder', diameter: 44, length: 40, at: [cx, 40, 100] },
+    { id: `${p}-walls`, op: 'subtract', name: `${p} walls`, target: `${p}-shell`, tools: [`${p}-woofer-hole`, `${p}-tweeter-hole`, `${p}-port-hole`], role: 'wall' },
+    { id: `${p}-air`, op: 'extrude', name: `${p} air`, profile: { shape: 'rect', width: 150, height: 270, radius: 6, at: [cx, 150] }, plane: { plane: 'XY', offset: -95 }, distance: 190, role: 'air' },
+    // woofer: frame, rubber surround (a ring revolved at the origin, moved), cone, dust cap, magnet
+    ...ring(`${p}-woofer-frame`, 136, 120, 120, 112),
+    { id: `${p}-surround-ring`, op: 'revolve', profile: { shape: 'circle', diameter: 7, at: [55, 112] }, plane: { plane: 'XZ' }, axis: 'z' },
+    { id: `${p}-surround`, op: 'transform', target: `${p}-surround-ring`, translate: [cx, 120, 0], role: 'part' },
+    { id: `${p}-cone-blank`, op: 'loft', sections: [{ profile: { shape: 'circle', diameter: 106, at: [cx, 120] }, plane: { plane: 'XY', offset: 112 } }, { profile: { shape: 'circle', diameter: 36, at: [cx, 120] }, plane: { plane: 'XY', offset: 84 } }] },
+    { id: `${p}-cone`, op: 'shell', name: `${p} cone`, target: `${p}-cone-blank`, thickness: 1.5, open: ['front'], role: 'part' },
+    { id: `${p}-cap`, op: 'sphere', diameter: 38, at: [cx, 120, 84], role: 'part' },
+    { id: `${p}-magnet`, op: 'cylinder', name: `${p} magnet`, diameter: 76, length: 18, at: [cx, 120, 72], role: 'part' },
+    // tweeter
+    ...ring(`${p}-tweeter-plate`, 58, 30, 235, 112),
+    { id: `${p}-dome`, op: 'sphere', name: `${p} dome`, diameter: 28, at: [cx, 235, 108], role: 'part' },
+    { id: `${p}-tweeter-magnet`, op: 'cylinder', diameter: 44, length: 14, at: [cx, 235, 96], role: 'part' },
+    // bass port
+    { id: `${p}-port-pipe`, op: 'cylinder', diameter: 44, length: 110, at: [cx, 40, 55] },
+    { id: `${p}-port-bore`, op: 'cylinder', diameter: 38, length: 120, at: [cx, 40, 55] },
+    { id: `${p}-port`, op: 'subtract', name: `${p} port`, target: `${p}-port-pipe`, tools: [`${p}-port-bore`], role: 'part' },
+  ];
+};
+
+const speakerLooks = (p) => ({
+  [`${p}-woofer-frame`]: { color: '#8d959e', opacity: 1 }, [`${p}-tweeter-plate`]: { color: '#8d959e', opacity: 1 },
+  [`${p}-surround`]: { color: '#141518', opacity: 1 }, [`${p}-cone`]: { color: '#2b2f36', opacity: 1 },
+  [`${p}-cap`]: { color: '#1d2025', opacity: 1 }, [`${p}-magnet`]: { color: '#5b636d', opacity: 1 },
+  [`${p}-dome`]: { color: '#d9dcdf', opacity: 1 }, [`${p}-tweeter-magnet`]: { color: '#5b636d', opacity: 1 },
+  [`${p}-port`]: { color: '#1b1d21', opacity: 1 },
+});
+
+// The amplifier between them: chassis on feet, front panel, VU meter, knobs, LED, heatsink.
+const fins = Array.from({ length: 9 }, (_, i) => ({ id: `amp-fin-${i}`, op: 'box', size: [3, 14, 150], at: [-60 + i * 15, 67, -8] }));
+const feet = [[-60, -70], [60, -70], [-60, 70], [60, 70]].map(([x, z], i) => ({ id: `amp-foot-${i}`, op: 'cylinder', diameter: 12, length: 4, axis: 'y', at: [x, 2, z], role: 'amp' }));
+const amplifier = [
+  ...feet,
+  { id: 'amp-box', op: 'box', size: [150, 56, 170], at: [0, 32, 0] },
+  { id: 'amp-chassis', op: 'fillet', name: 'Amp chassis', target: 'amp-box', radius: 4, along: 'z', role: 'amp' },
+  { id: 'amp-plate', op: 'box', size: [160, 64, 6], at: [0, 32, 88] },
+  { id: 'amp-panel', op: 'fillet', name: 'Front panel', target: 'amp-plate', radius: 3, along: 'z', role: 'amp' },
+  ...fins,
+  { id: 'amp-heatsink', op: 'union', name: 'Heatsink', target: 'amp-fin-0', tools: fins.slice(1).map((f) => f.id), role: 'amp' },
+  { id: 'amp-vu', op: 'box', name: 'VU meter', size: [50, 22, 2], at: [-30, 38, 91.5], role: 'amp' },
+  { id: 'amp-needle-bar', op: 'box', size: [1.2, 17, 1], at: [-30, 37.5, 93] },
+  { id: 'amp-needle', op: 'transform', name: 'VU needle', target: 'amp-needle-bar', rotate: { axis: 'z', degrees: -28, about: [-30, 29, 93] }, role: 'amp' },
+  { id: 'amp-volume', op: 'cylinder', name: 'Volume', diameter: 34, length: 14, at: [52, 32, 98], role: 'amp' },
+  { id: 'amp-volume-cap', op: 'cylinder', diameter: 26, length: 2, at: [52, 32, 106], role: 'amp' },
+  { id: 'amp-volume-mark', op: 'box', size: [2.5, 9, 1.5], at: [52, 40, 107.5], role: 'amp' },
+  { id: 'amp-bass', op: 'cylinder', name: 'Bass', diameter: 16, length: 10, at: [10, 26, 96], role: 'amp' },
+  { id: 'amp-treble', op: 'cylinder', name: 'Treble', diameter: 16, length: 10, at: [28, 26, 96], role: 'amp' },
+  { id: 'amp-power', op: 'cylinder', name: 'Power', diameter: 10, length: 4, at: [-68, 22, 93], role: 'amp' },
+  { id: 'amp-led', op: 'sphere', name: 'Power LED', diameter: 5, at: [-68, 46, 91], role: 'amp' },
 ];
+const ampLooks = {
+  'amp-panel': { color: '#c4c9ce' }, 'amp-heatsink': { color: '#3a3f45' },
+  'amp-vu': { color: '#ffd36b', emissive: '#ff9d00' }, 'amp-needle': { color: '#111214' },
+  'amp-volume': { color: '#17191c' }, 'amp-volume-cap': { color: '#a7aeb5' }, 'amp-volume-mark': { color: '#ff6a00', emissive: '#ff4d00' },
+  'amp-bass': { color: '#17191c' }, 'amp-treble': { color: '#17191c' }, 'amp-power': { color: '#a7aeb5' },
+  'amp-led': { color: '#ff2a1a', emissive: '#ff2a1a' },
+  ...Object.fromEntries(feet.map((f) => [f.id, { color: '#101113' }])),
+};
+
+const brace = (p, cx) => ({ id: `${p}-brace`, op: 'box', name: `${p} brace`, role: 'part', size: [150, 12, 120], at: [cx, 186, -30] });
 
 const vaseOutline = (neck) => [[0, 0], [46, 0], [62, 40], [54, 110], [neck, 168], [neck + 6, 200], [0, 200]];
 
 export const models = [
   {
-    key: 'cabinet',
-    title: 'Speaker cabinet',
-    blurb: 'A rounded box shelled into walls, the air inside it, a flared port lofted through three sections and a driver. forma measures the air less the parts, exactly.',
-    ops: ['extrude', 'shell', 'loft', 'subtract', 'cylinder'],
-    query: { label: 'Net air', unit: 'L', of: { roles: ['air'] }, minus: { roles: ['part'] } },
+    key: 'stereo',
+    title: 'Stereo set',
+    blurb: 'Two bookshelf speakers and an amplifier, 76 features. Each cabinet is shelled into walls around its air; the woofers have a revolved surround, a lofted cone shelled open and a magnet. forma measures the air left in both cabinets, exactly.',
+    ops: ['extrude', 'shell', 'loft', 'revolve', 'transform', 'fillet', 'union', 'subtract'],
+    query: { label: 'Net air, both cabinets', unit: 'L', of: { roles: ['air'] }, minus: { roles: ['part'] } },
     model: {
       version: 1,
       units: 'mm',
-      features: [
-        { id: 'body', op: 'extrude', name: 'Body', profile: { shape: 'rect', width: 220, height: 340, radius: 30 }, plane: { plane: 'XY', offset: -130 }, distance: 260 },
-        { id: 'shell', op: 'shell', target: 'body', thickness: 18, role: 'wall' },
-        { id: 'port-hole', op: 'cylinder', diameter: 70, length: 40, at: [0, -110, 120] },
-        { id: 'driver-hole', op: 'cylinder', diameter: 110, length: 40, at: [0, 60, 120] },
-        { id: 'walls', op: 'subtract', name: 'Walls', target: 'shell', tools: ['port-hole', 'driver-hole'] },
-        { id: 'cavity', op: 'extrude', name: 'Cavity', profile: { shape: 'rect', width: 184, height: 304, radius: 12 }, plane: { plane: 'XY', offset: -112 }, distance: 224, role: 'air' },
-        { id: 'port', op: 'loft', name: 'Port', role: 'part', sections: port },
-        { id: 'bore', op: 'cylinder', diameter: 44, length: 200, at: [0, -110, 40] },
-        { id: 'tube', op: 'subtract', name: 'Port tube', target: 'port', tools: ['bore'] },
-        { id: 'driver', op: 'cylinder', name: 'Driver', diameter: 104, length: 50, at: [0, 60, 105], role: 'part' },
-      ],
+      features: [...speaker('L', -200), ...speaker('R', 200), ...amplifier],
       appearance: {
-        roles: { wall: { color: '#c9a27e' }, air: { color: '#7fb3d5', opacity: 0.35 }, part: { color: '#4a5563' } },
+        roles: { wall: { color: '#7a4a2a', opacity: 0.35 }, air: { color: '#7fb3d5', opacity: 0.12 }, amp: { color: '#2a2e33', opacity: 1 } },
+        features: { ...speakerLooks('L'), ...speakerLooks('R'), ...ampLooks },
         xray: true,
+        background: 'linear-gradient(#f4f1ec, #d8d1c6)',
       },
     },
+    view: { azimuth: 20, elevation: 18 },
     moves: [
       {
-        label: 'Widen the port',
-        say: 'Flare the port mouth by 20 mm and the throat by 10 mm.',
-        calls: [['forma_update_feature', { id: 'port', set: { sections: port.map((s, i) => ({ ...s, profile: { ...s.profile, diameter: s.profile.diameter + (i === 0 ? 20 : 10) } })) } }]],
+        label: 'Turn it up',
+        say: 'Turn the volume up: swing the VU needle into the red.',
+        calls: [['forma_update_feature', { id: 'amp-needle', set: { rotate: { axis: 'z', degrees: 30, about: [-30, 29, 93] } } }]],
       },
       {
-        label: 'Add a brace',
-        say: 'Brace the side walls with a 12 mm shelf across the cavity, then measure what it costs in air.',
+        label: 'Brace both cabinets',
+        say: 'Brace each cabinet with a 12 mm shelf between the woofer and the tweeter, then measure the air it costs.',
         calls: [
-          ['forma_add_features', { features: [{ id: 'brace', op: 'box', name: 'Brace', role: 'part', size: [184, 12, 150], at: [0, -30, -37] }] }],
+          ['forma_add_features', { features: [brace('L', -200), brace('R', 200)] }],
           ['forma_measure', { of: { roles: ['air'] }, minus: { roles: ['part'] } }],
         ],
       },
       {
-        label: 'Measure the walls',
-        say: 'How much material goes into the walls, and where is their centre of mass?',
-        calls: [['forma_measure', { of: { ids: ['walls'] } }]],
+        label: 'Measure the left woofer',
+        say: 'How much space does the left woofer take, and where is its centre of mass?',
+        calls: [['forma_measure', { of: { ids: ['L-woofer-frame', 'L-surround', 'L-cone', 'L-cap', 'L-magnet'] } }]],
+      },
+      {
+        label: 'Night mode',
+        say: 'Lights down: dark room, glowing meter.',
+        calls: [['forma_set_appearance', { set: { background: 'radial-gradient(#2a2320, #0b0908)', grid: false, roles: { wall: { color: '#4a2c18', opacity: 0.5, edges: '#a0683e' } }, features: { 'amp-vu': { color: '#ffb000', emissive: '#ffb000' } } } }]],
       },
       {
         label: 'Make it impossible',
-        say: 'Shell the body 200 mm thick: forma refuses and says why, and the rest of the tree still builds.',
-        calls: [['forma_update_feature', { id: 'shell', set: { thickness: 200 } }]],
+        say: 'Shell the left cabinet 200 mm thick: forma refuses and says why, and the rest of the tree still builds.',
+        calls: [['forma_update_feature', { id: 'L-shell', set: { thickness: 200 } }]],
       },
     ],
   },
