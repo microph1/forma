@@ -91,6 +91,7 @@ side effect (`import '@microphi/forma'`) and copy `dist/forma.worker.js` and
 | `edges` | draw edges; default `true` |
 | `controls` | the fit / x-ray / edges buttons; default `true` |
 | `colors` | role → CSS colour, as defaults under the model's `appearance`; other roles get a stable colour from their name |
+| `appearance` | the host's look (an `Appearance`, or JSON in the attribute), under the model's own: the model wins per key, and per role or solid per look field. For theme-dependent looks that should not be saved with the model |
 | `tools` | `auto` (default): expose the tools as `window.agentTools` unless the page already has it; `none` |
 | `registry` | register the tools in this `ToolRegistry` (the host's) instead |
 | `worker-src`, `wasm-src` | where the kernel worker and its WASM are served |
@@ -136,6 +137,11 @@ forma.summary.solids;                                 // volumes, litres, bounds
 const c1 = await forma.measure({ of: { ids: ['c1'] }, minus: { roles: ['part'] } });
 ```
 
+`measure` reuses the last build while the geometry is unchanged, so a host can
+measure on every `rebuild` event. After `dispose()` nothing rejects: builds
+resolve with an error saying the kernel was stopped, and measurements never
+settle.
+
 `minus` is an exact boolean cut: only the parts of `minus` that overlap `of`
 are taken out.
 
@@ -173,7 +179,8 @@ drawn).
 `forma_set_appearance` or `Forma.setAppearance(patch)` (no rebuild):
 `roles` and `features` map a role or a solid's id to `{ color, opacity,
 emissive, edges }`, plus `background` (a CSS colour or gradient), `xray`,
-`edges`, `edgeColor` and `grid`. It overrides the element's `colors`,
+`edges`, `edgeColor` and `grid`. It is laid over the element's `appearance`
+(per key, and per look field for each role and solid) and overrides its `colors`,
 `transparent` and `edges`; a solid's look overrides its role's.
 
 ## Agent tools

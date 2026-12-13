@@ -56,6 +56,14 @@ export interface FormaListeners {
 
 const clone = <T>(value: T): T => structuredClone(value);
 
+/** What a build depends on: the appearance does not count. */
+const geometryOf = (model: FormaModel): string => JSON.stringify([model.units ?? 'mm', model.features]);
+
+const STOPPED ='the forma kernel was stopped';
+
+/** A promise that never settles: what a disposed engine answers a measurement with. */
+const never = <T>(): Promise<T> => new Promise<T>(() => undefined);
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -94,6 +102,9 @@ export class Forma {
   private queued?: Promise<BuildSummary>;
   private running: Promise<unknown> = Promise.resolve();
   private listeners: { [K in keyof FormaListeners]: Set<FormaListeners[K]> } = { change: new Set(), build: new Set(), error: new Set() };
+  private disposed = false;
+  /** The geometry of the last successful build (geometryOf): the kernel holds its shapes. */
+  private built?: string;
 
   constructor(readonly kernel: KernelLike) {}
 
@@ -200,8 +211,17 @@ export class Forma {
 
   /** Volume, area, bounds and centre of mass of the union of `of` minus the union of `minus`, on the current model. */
   async measure(query: MeasureQuery = {}): Promise<Measurement> {
-    await this.rebuild();
-    return this.kernel.measure(query);
+    // reuse the last build when the geometry has not changed since: a host
+    // that measures on every build must not set off another one
+    await this.running;
+    if (this.queued || this.built !== geometryOf(this.current)) await this.rebuild();
+    if (this.disposed) return never();
+    try {
+      return await this.kernel.measure(query);
+    } catch (error) {
+      if (this.disposed) return never();
+      throw error;
+    }
   }
 
   /**
@@ -209,17 +229,23 @@ export class Forma {
    * build that follows it, so a burst of edits costs two builds, not one each.
    */
   rebuild(): Promise<BuildSummary> {
+    if (this.disposed) return Promise.resolve(this.stopped());
     if (this.queued) return this.queued;
     const queued: Promise<BuildSummary> = this.running.then(async () => {
       if (this.queued === queued) this.queued = undefined;
+      // disposed while queued: the kernel must not start again
+      if (this.disposed) return this.stopped();
       const model = this.model;
       try {
         const result = await this.kernel.build(model);
         const summary = summarise(model, result);
         this.last = { result, summary };
+        this.built = geometryOf(model);
         for (const listener of this.listeners.build) listener(result, summary);
         return summary;
       } catch (error) {
+        if (this.disposed) return this.stopped();
+        this.built = undefined;
         const failure = error instanceof Error ? error : new Error(String(error));
         for (const listener of this.listeners.error) listener(failure);
         throw failure;
@@ -230,10 +256,20 @@ export class Forma {
     return queued;
   }
 
-  /** Stops the kernel. */
+  /**
+   * Stops the kernel. Nothing rejects afterwards: builds, pending or new,
+   * resolve with a summary whose error says the kernel was stopped, and a
+   * measurement never settles, so a torn-down host leaves no unhandled
+   * rejections behind.
+   */
   dispose(): void {
-    this.kernel.terminate?.();
+    this.disposed = true;
     for (const set of Object.values(this.listeners)) set.clear();
+    this.kernel.terminate?.();
+  }
+
+  private stopped(): BuildSummary {
+    return { ok: false, units: this.current.units ?? 'mm', features: [], errors: [{ id: 'kernel', error: STOPPED }], solids: [], ms: 0 };
   }
 
   private commit(model: FormaModel, source: ChangeSource): void {
