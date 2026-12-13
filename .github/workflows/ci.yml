@@ -8,7 +8,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # never cancel main: a run may be tagging a release
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -36,3 +37,54 @@ jobs:
         run: node test/dist-node.mjs
       - name: Pack
         run: npm pack --dry-run
+
+  # main with feat, fix or perf commits since the last tag: bump, write the
+  # changelog, tag and push, then release and deploy through release.yml
+  tag:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+      - name: Releasable commits since the last tag?
+        id: check
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v*')
+          if git log "$last..HEAD" --format='%s%n%b' | grep -qE '^(feat|fix|perf)(\([^)]*\))?!?:|^BREAKING CHANGE:'; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "nothing to release since $last"
+          fi
+      - name: Install
+        if: steps.check.outputs.release == 'true'
+        run: npm ci --ignore-scripts
+      - name: Bump, tag and push
+        id: bump
+        if: steps.check.outputs.release == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          npx commit-and-tag-version
+          # pushed with the workflow token, which starts no workflow: release.yml is called below
+          git push --follow-tags --atomic origin HEAD:main
+          echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: tag
+    if: needs.tag.outputs.tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    permissions:
+      contents: write
+      id-token: write

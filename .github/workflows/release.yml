@@ -1,23 +1,36 @@
 name: Release
 
-# Pushing a v* tag builds the package and attaches its tarball to a GitHub
-# Release, so it installs by URL without a registry or a token:
+# A v* tag builds the package and attaches its tarball to a GitHub Release, so
+# it installs by URL without a registry or a token:
 #   npm i https://github.com/microph1/forma/releases/download/vX.Y.Z/microphi-forma-X.Y.Z.tgz
+# CI calls this after it tags a release on main; a tag pushed by hand starts it too.
 
 on:
   push:
     tags: ['v*']
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag to release, e.g. v1.2.3
+        type: string
+        required: true
   workflow_dispatch:
 
 permissions:
   contents: write
 
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
 jobs:
   release:
+    # a call from CI carries CI's push event
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-node@v7
         with:
           node-version: '24.x'
@@ -25,8 +38,8 @@ jobs:
       - name: Tag matches package.json
         run: |
           version=$(node -p "require('./package.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::tag $TAG does not match package.json version $version"
             exit 1
           fi
       - name: Install
@@ -47,9 +60,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FILE: ${{ steps.pack.outputs.file }}
         run: |
-          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$FILE"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$FILE"
           printf 'Install:\n\n```sh\nnpm i %s\n```\n' "$url" > notes.md
-          gh release create "$GITHUB_REF_NAME" "$FILE" --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes
+          gh release create "$TAG" "$FILE" --title "$TAG" --notes-file notes.md --generate-notes
 
   # forma.microphi.io: the site, and this version's files under v<version>/ and latest/
   deploy:
@@ -69,6 +82,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-node@v7
         with:
           node-version: '24.x'

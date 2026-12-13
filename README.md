@@ -208,14 +208,16 @@ npm start         # the demo at http://localhost:8800/demo/, rebuilt on change
 npm run build     # dist/ (bundles) and lib/ (types)
 ```
 
-To release, run commit-and-tag-version on `main`. It picks the next version
-from the Conventional Commits since the last tag, writes `CHANGELOG.md`, then
-commits and tags `vX.Y.Z`, and `postrelease` pushes both. The tag starts the
-Release workflow, which tests, builds, packs, attaches the tarball to a GitHub
-Release and deploys forma.microphi.io:
+Releases are automatic. When CI passes on `main` and there are `feat`, `fix`
+or `perf` commits since the last tag, it runs commit-and-tag-version: the next
+version from those Conventional Commits, `CHANGELOG.md`, a release commit and
+the tag `vX.Y.Z`, pushed to `main`. It then runs the Release workflow, which
+tests, builds, packs, attaches the tarball to a GitHub Release and deploys
+forma.microphi.io. To choose the version yourself, release by hand; the pushed
+tag starts the same workflow:
 
 ```sh
-npm run release            # or: npm run release -- --release-as minor
+npm run release -- --release-as minor
 ```
 
 The site at forma.microphi.io lives in `site/` (Flux, prerendered to
