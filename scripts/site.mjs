@@ -56,7 +56,9 @@ rmSync(server, { recursive: true, force: true });
 
 // the demo, on the released files
 mkdirSync(`${out}demo`);
-writeFileSync(`${out}demo/index.html`, readFileSync(`${root}demo/index.html`, 'utf8').replaceAll('../dist/forma.js', `/v${version}/forma.js`));
+for (const file of readdirSync(`${root}demo`)) {
+  writeFileSync(`${out}demo/${file}`, readFileSync(`${root}demo/${file}`, 'utf8').replaceAll('../dist/forma.js', `/v${version}/forma.js`));
+}
 
 cpSync(`${root}site/favicon.svg`, `${out}favicon.svg`);
 

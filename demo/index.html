@@ -3,94 +3,395 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>forma demo</title>
+  <title>forma · live demo</title>
+  <meta name="description" content="forma live: exact CAD models an agent edits through tools. A speaker cabinet, a vase and a bracket, built with OpenCascade in your browser.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <style>
-    :root { color-scheme: light; --line: #d9dde3; --muted: #66707c; }
+    :root {
+      color-scheme: dark;
+      --bg: #12161b; --panel: #181d23; --raise: #20262e; --line: #2a313a; --line-2: #353d47;
+      --text: #dfe3e8; --muted: #8b95a1; --dim: #5d6772; --accent: #d68a4c; --accent-2: #f0b07a;
+      --ok: #6cc28a; --bad: #ef6b6b;
+      --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 380px; font: 13px/1.45 system-ui, sans-serif; color: #232a33; background: #f3f4f6; }
-    phi-forma { height: 100vh; background: linear-gradient(#fbfbfc, #e9ecef); }
-    aside { border-left: 1px solid var(--line); background: #fff; display: flex; flex-direction: column; min-height: 0; }
-    header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
-    h1 { margin: 0 0 4px; font-size: 15px; }
-    p { margin: 0; color: var(--muted); }
-    code { font: 12px ui-monospace, monospace; background: #f1f3f5; padding: 1px 4px; border-radius: 3px; }
-    section { padding: 10px 16px; border-bottom: 1px solid var(--line); }
-    h2 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    html, body { height: 100%; }
+    body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); font: 13px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--text); background: var(--bg); }
+    a { color: inherit; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    code, pre { font-family: var(--mono); }
+
+    /* top bar */
+    .top { display: flex; align-items: center; gap: 18px; padding: 0 16px; height: 52px; border-bottom: 1px solid var(--line); background: var(--panel); }
+    .mark { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
+    .mark span { color: var(--accent); }
+    .mark small { font-weight: 500; font-size: 12px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+    .tabs { display: flex; gap: 4px; margin: 0 auto; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
+    .tabs button { border: 0; background: none; padding: 5px 12px; border-radius: 6px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .tabs button:hover { color: var(--text); }
+    .tabs button[aria-selected="true"] { background: var(--raise); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .links { display: flex; gap: 14px; color: var(--muted); font-size: 12px; }
+    .links a { text-decoration: none; }
+    .links a:hover { color: var(--text); }
+
+    /* three columns */
+    main { display: grid; grid-template-columns: 300px minmax(0, 1fr) 400px; min-height: 0; }
+    aside { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+    aside.left { border-right: 1px solid var(--line); overflow: auto; }
+    aside.right { border-left: 1px solid var(--line); }
+    .block { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0 0 6px; font-size: 18px; letter-spacing: -0.01em; }
+    h2 { margin: 0 0 10px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    h2 .count { color: var(--dim); font-weight: 500; letter-spacing: 0; }
+    h2 .grow { flex: 1; }
+    .blurb { margin: 0 0 10px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .chip { font: 11px var(--mono); padding: 1px 6px; border-radius: 4px; background: var(--raise); color: var(--accent-2); border: 1px solid var(--line); }
+    .ghost { border: 1px solid var(--line-2); background: none; border-radius: 5px; padding: 2px 8px; font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; }
+    .ghost:hover { color: var(--text); border-color: var(--muted); }
+
+    /* feature tree */
+    .tree { list-style: none; margin: 0; padding: 0; }
+    .tree li { display: grid; grid-template-columns: 8px 64px minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 4px 6px; margin: 0 -6px; border-radius: 5px; cursor: pointer; }
+    .tree li:hover { background: var(--raise); }
+    .tree .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .tree li.failed .dot { background: var(--bad); box-shadow: 0 0 0 3px rgb(239 107 107 / 0.18); }
+    .tree .op { font: 11px var(--mono); color: var(--accent-2); }
+    .tree .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree .name small { color: var(--dim); font-family: var(--mono); margin-left: 5px; }
+    .tree li.consumed .name { color: var(--muted); }
+    .tree .role { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .tree .err { grid-column: 3 / 5; color: var(--bad); font-size: 11px; }
+    .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex: none; }
+    .hint { margin: 8px 0 0; font-size: 11px; color: var(--dim); }
+
+    /* solids */
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-    td, th { text-align: left; padding: 2px 4px; border-bottom: 1px solid #f0f1f3; }
-    td.n { text-align: right; }
-    .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
-    pre { margin: 0; flex: 1; overflow: auto; padding: 10px 16px; font: 11px/1.4 ui-monospace, monospace; background: #fafbfc; }
-    button { font: inherit; padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
-    #air { font-weight: 600; }
+    th { font-weight: 500; color: var(--dim); font-size: 11px; text-align: left; padding: 0 0 4px; }
+    td { padding: 4px 0; border-top: 1px solid var(--line); }
+    td.n, th.n { text-align: right; }
+    td .sw { margin-right: 6px; vertical-align: -1px; }
+
+    /* viewer */
+    .view { position: relative; min-width: 0; background: linear-gradient(#f7f6f3, #e3dfd8); }
+    phi-forma { position: absolute; inset: 0; height: auto; --forma-accent: #1f262e; }
+    .views { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; padding: 3px; border-radius: 8px; background: rgb(18 22 27 / 0.82); backdrop-filter: blur(6px); }
+    .views button { border: 0; background: none; color: #c6ccd3; padding: 3px 8px; border-radius: 5px; font-size: 12px; }
+    .views button:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+    .kpi { position: absolute; right: 12px; bottom: 12px; min-width: 230px; padding: 12px 16px; border-radius: 10px; background: rgb(18 22 27 / 0.86); backdrop-filter: blur(6px); box-shadow: 0 16px 40px -20px rgb(0 0 0 / 0.6); }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .kpi .value { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 2px 0 4px; transition: color 0.5s; }
+    .kpi .value small { font-size: 16px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+    .kpi .value.changed { color: var(--accent-2); }
+    .kpi .delta { font: 600 12px var(--mono); margin-left: 8px; color: var(--accent-2); letter-spacing: 0; }
+    .kpi .sub { font: 11px var(--mono); color: var(--muted); }
+
+    /* agent panel */
+    .panel-tabs { display: flex; border-bottom: 1px solid var(--line); }
+    .panel-tabs button { flex: 1; border: 0; background: none; padding: 12px 0 10px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 2px solid transparent; }
+    .panel-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+    .pane { display: none; flex: 1; min-height: 0; flex-direction: column; }
+    .pane.on { display: flex; }
+    .moves { display: grid; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .move { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raise); }
+    .move:hover:not(:disabled) { border-color: var(--accent); }
+    .move b { font-size: 13px; }
+    .move span { grid-column: 1; color: var(--muted); font-size: 12px; }
+    .move i { grid-row: 1 / 3; grid-column: 2; font: 11px var(--mono); color: var(--dim); }
+    .move:disabled { opacity: 0.5; cursor: progress; }
+    .log { flex: 1; overflow: auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .log:empty::before { content: 'Tool calls show here: run a move, click a feature, or call a tool yourself below.'; color: var(--dim); font-size: 12px; }
+    .say { align-self: flex-end; max-width: 88%; padding: 7px 11px; border-radius: 12px 12px 3px 12px; background: #3a2b1f; color: #f3d9c2; }
+    .call { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow: hidden; flex: none; }
+    .call header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font: 12px var(--mono); border-bottom: 1px solid var(--line); }
+    .call header .t { color: var(--accent-2); }
+    .call header .ms { margin-left: auto; color: var(--dim); }
+    .call header .st { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+    .call.ok header .st { background: var(--ok); }
+    .call.bad header .st { background: var(--bad); }
+    .call.run header .st { background: var(--accent); animation: pulse 0.8s infinite alternate; }
+    @keyframes pulse { to { opacity: 0.3; } }
+    .call pre { margin: 0; padding: 6px 10px; font-size: 11px; line-height: 1.45; color: #aeb7c1; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: auto; }
+    .call .out { padding: 6px 10px; border-top: 1px dashed var(--line); font-size: 12px; }
+    .call .out .k { color: var(--muted); }
+    .call .out .e { color: var(--bad); }
+    .call .out b { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .repl { border-top: 1px solid var(--line); padding: 10px 16px 14px; display: grid; gap: 6px; }
+    .repl .row { display: flex; gap: 6px; }
+    select, textarea { font: 12px var(--mono); color: var(--text); background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 7px; }
+    select { flex: 1; }
+    textarea { width: 100%; height: 76px; resize: vertical; }
+    .run { border: 0; border-radius: 6px; padding: 5px 14px; background: var(--accent); color: #1b130c; font-weight: 700; }
+    .run:hover { background: var(--accent-2); }
+    .json { flex: 1; margin: 0; overflow: auto; padding: 12px 16px; font-size: 11.5px; line-height: 1.5; color: #b9c2cc; }
+    .json .k { color: #e7b88f; } .json .s { color: #a5d6a7; } .json .n { color: #8fc5ee; }
+    .note { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+    .note code { color: var(--accent-2); }
+
+    @media (max-width: 1100px) {
+      body { display: block; height: auto; }
+      .top { height: auto; flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
+      .tabs { margin: 0; overflow-x: auto; max-width: 100%; }
+      .links { display: none; }
+      main { grid-template-columns: 1fr; }
+      .view { height: 62vh; order: -1; }
+      aside.left { border-right: 0; overflow: visible; }
+      aside.right { border-left: 0; height: 85vh; }
+    }
   </style>
 </head>
 <body>
-  <phi-forma id="cad"></phi-forma>
-  <aside>
-    <header>
-      <h1>forma</h1>
-      <p>Agent-first CAD. Agents edit the model through <code>window.agentTools</code>: try <code>agentTools.help()</code> in the console.</p>
-    </header>
-    <section>
-      <h2>Solids</h2>
-      <table id="solids"></table>
-      <p style="margin-top:6px">Air less parts: <span id="air">…</span></p>
+  <div class="top">
+    <a class="mark" href="/">forma<span>.</span><small>live demo</small></a>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div class="links"><a href="/">Home</a><a href="/llms.txt">llms.txt</a><a href="https://github.com/microph1/forma">GitHub</a></div>
+  </div>
+
+  <main>
+    <aside class="left">
+      <div class="block">
+        <h1 id="title"></h1>
+        <p class="blurb" id="blurb"></p>
+        <div class="chips" id="ops"></div>
+      </div>
+      <div class="block">
+        <h2>Feature tree <span class="count" id="nfeat"></span><span class="grow"></span><button class="ghost" id="reset" title="Back to the model as shipped">reset</button></h2>
+        <ul class="tree" id="tree"></ul>
+        <p class="hint">Click a feature to measure it, consumed ones too.</p>
+      </div>
+      <div class="block">
+        <h2>Solids <span class="count" id="nsol"></span></h2>
+        <table><thead><tr><th>solid</th><th>role</th><th class="n">volume</th><th class="n">area</th></tr></thead><tbody id="solids"></tbody></table>
+      </div>
+    </aside>
+
+    <section class="view">
+      <phi-forma id="cad"></phi-forma>
+      <div class="views" id="views"></div>
+      <div class="kpi" aria-live="polite">
+        <div class="label" id="kpi-label"></div>
+        <div class="value" id="kpi-value">…</div>
+        <div class="sub" id="kpi-sub">building…</div>
+      </div>
     </section>
-    <section>
-      <button id="reset">Reset the example</button>
-      <button id="port">Agent: widen the port</button>
-    </section>
-    <pre id="json"></pre>
-  </aside>
+
+    <aside class="right">
+      <div class="panel-tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-pane="agent">Agent</button>
+        <button role="tab" aria-selected="false" data-pane="model">Model JSON</button>
+      </div>
+      <div class="pane on" id="pane-agent">
+        <div class="moves" id="moves"></div>
+        <div class="log" id="log"></div>
+        <div class="repl">
+          <div class="row">
+            <select id="tool" aria-label="Tool"></select>
+            <button class="run" id="call">Call</button>
+          </div>
+          <textarea id="input" spellcheck="false" aria-label="Tool input (JSON)"></textarea>
+        </div>
+      </div>
+      <div class="pane" id="pane-model">
+        <pre class="json" id="json"></pre>
+        <div class="note">This JSON is the whole model: the host stores it, agents edit it. In the console, try <code>agentTools.help()</code>.</div>
+      </div>
+    </aside>
+  </main>
 
   <script type="module">
     import '../dist/forma.js';
     import { colourOf } from '../dist/forma.js';
+    import { models } from './models.js';
 
-    // A generic example: a rounded enclosure with walls, the air inside it, and a flared port in the air.
-    const example = {
-      version: 1,
-      units: 'mm',
-      features: [
-        { id: 'body', op: 'extrude', name: 'Body', profile: { shape: 'rect', width: 220, height: 340, radius: 30 }, plane: { plane: 'XY', offset: -130 }, distance: 260 },
-        { id: 'shell', op: 'shell', target: 'body', thickness: 18, role: 'wall' },
-        { id: 'port-hole', op: 'cylinder', diameter: 70, length: 40, at: [0, -110, 120] },
-        { id: 'driver-hole', op: 'cylinder', diameter: 110, length: 40, at: [0, 60, 120] },
-        { id: 'walls', op: 'subtract', name: 'Walls', target: 'shell', tools: ['port-hole', 'driver-hole'] },
-        { id: 'cavity', op: 'extrude', name: 'Cavity', profile: { shape: 'rect', width: 184, height: 304, radius: 12 }, plane: { plane: 'XY', offset: -112 }, distance: 224, role: 'air' },
-        { id: 'port', op: 'loft', name: 'Port', role: 'part', sections: [
-          { profile: { shape: 'circle', diameter: 70, at: [0, -110] }, plane: { plane: 'XY', offset: 130 } },
-          { profile: { shape: 'circle', diameter: 50, at: [0, -110] }, plane: { plane: 'XY', offset: 60 } },
-          { profile: { shape: 'circle', diameter: 50, at: [0, -110] }, plane: { plane: 'XY', offset: -40 } },
-        ] },
-        { id: 'bore', op: 'cylinder', diameter: 44, length: 200, at: [0, -110, 40] },
-        { id: 'tube', op: 'subtract', name: 'Port tube', target: 'port', tools: ['bore'] },
-        { id: 'driver', op: 'cylinder', name: 'Driver', diameter: 104, length: 50, at: [0, 60, 105], role: 'part' },
-      ],
+    const $ = (id) => document.getElementById(id);
+    const cad = $('cad');
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const fmt = (n, d = 1, fixed = false) => n.toLocaleString('en', { maximumFractionDigits: d, minimumFractionDigits: fixed ? d : 0 });
+    const vol = (mm3) => mm3 >= 1e6 ? `${fmt(mm3 / 1e6, 3, true)} L` : `${fmt(mm3 / 1e3, 1)} cm³`;
+    const area = (mm2) => `${fmt(mm2 / 100, 0)} cm²`;
+    const xyz = (v) => v.map((n) => fmt(n, 1).replace(/^-0$/, '0')).join(', ');
+    const stored = (key) => { try { return JSON.parse(localStorage.getItem(`forma-demo:${key}`) ?? 'null'); } catch { return null; } };
+    const pretty = (v) => JSON.stringify(v, null, 2).replace(/\[\s+([^[\]{}]*?)\s+\]/g, (_, inner) => `[${inner.replace(/\s*\n\s*/g, ' ')}]`);
+
+    let current = models.find((m) => m.key === location.hash.slice(1)) ?? models[0];
+    let summary;
+    let kpiValue;
+
+    // ---- the model switcher
+    $('tabs').innerHTML = models.map((m) => `<button role="tab" data-key="${m.key}">${esc(m.title)}</button>`).join('');
+    $('tabs').onclick = (e) => {
+      const key = e.target.closest('button')?.dataset.key;
+      if (key && key !== current.key) load(models.find((m) => m.key === key));
     };
 
-    const cad = document.getElementById('cad');
-    const stored = (() => { try { return JSON.parse(localStorage.getItem('forma-demo') ?? 'null'); } catch { return null; } })();
-    cad.colors = { wall: '#c9a27e', air: '#7fb3d5', part: '#5d6b7a' };
-    cad.model = stored ?? example;
+    function load(m, { fresh = false } = {}) {
+      current = m;
+      history.replaceState(null, '', `#${m.key}`);
+      for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.key === m.key));
+      $('title').textContent = m.title;
+      $('blurb').textContent = m.blurb;
+      $('ops').innerHTML = m.ops.map((op) => `<span class="chip">${op}</span>`).join('');
+      $('kpi-label').textContent = m.query.label;
+      $('kpi-value').textContent = '…';
+      $('kpi-sub').textContent = 'building…';
+      kpiValue = undefined;
+      $('moves').innerHTML = m.moves.map((mv, i) => `<button class="move" data-i="${i}"><b>${esc(mv.label)}</b><span>${esc(mv.say)}</span><i>${mv.calls.length} call${mv.calls.length > 1 ? 's' : ''}</i></button>`).join('');
+      $('log').innerHTML = '';
+      // each model sits elsewhere: frame it from the iso view once built
+      cad.addEventListener('rebuild', () => requestAnimationFrame(() => window.agentTools?.call('forma_view', { view: 'iso' }).catch(() => undefined)), { once: true });
+      cad.model = (!fresh && stored(m.key)) || structuredClone(m.model);
+      if ($('tool').value) $('input').value = exampleFor($('tool').value);
+    }
 
-    const fmt = (n, d = 2) => n.toLocaleString(undefined, { maximumFractionDigits: d });
+    $('reset').onclick = () => { localStorage.removeItem(`forma-demo:${current.key}`); load(current, { fresh: true }); };
+
+    // ---- views, through the forma_view tool
+    $('views').innerHTML = ['iso', 'front', 'top', 'right', 'back'].map((v) => `<button data-view="${v}">${v}</button>`).join('');
+    $('views').onclick = (e) => { const view = e.target.dataset.view; if (view) agentTools.call('forma_view', { view }); };
+
+    // ---- what the build answered
     cad.addEventListener('rebuild', async ({ detail }) => {
-      document.getElementById('solids').innerHTML = '<tr><th>solid</th><th>role</th><th class="n">litres</th></tr>' + detail.solids.map((s) =>
-        `<tr><td>${s.name ?? s.id}</td><td><span class="swatch" style="background:${cad.forma.model.appearance?.roles?.[s.role]?.color ?? colourOf(s.role, cad.colors)}"></span>${s.role}</td><td class="n">${fmt(s.litres, 3)}</td></tr>`).join('');
-      document.getElementById('json').textContent = JSON.stringify(cad.forma.model, null, 2);
-      const air = await cad.forma.measure({ of: { roles: ['air'] }, minus: { roles: ['part'] } });
-      document.getElementById('air').textContent = `${fmt(air.litres, 3)} L`;
+      summary = detail;
+      renderPanels(cad.forma.model);
+      await refreshKpi();
     });
-    // the host persists edits made by agents
-    cad.addEventListener('model-change', ({ detail }) => localStorage.setItem('forma-demo', JSON.stringify(detail)));
 
-    document.getElementById('reset').onclick = () => { localStorage.removeItem('forma-demo'); cad.model = structuredClone(example); };
-    document.getElementById('port').onclick = () => agentTools.call('forma_update_feature', {
-      id: 'port',
-      set: { sections: example.features.find((f) => f.id === 'port').sections.map((s, i) => ({ ...s, profile: { ...s.profile, diameter: s.profile.diameter + (i === 0 ? 20 : 10) } })) },
-    }).then((r) => console.log('forma_update_feature', r));
+    function renderPanels(model) {
+      const results = new Map(summary.features.map((f) => [f.id, f]));
+      const solids = new Map(summary.solids.map((s) => [s.id, s]));
+      const roleColour = (role) => model.appearance?.roles?.[role]?.color ?? colourOf(role, cad.colors);
+      $('nfeat').textContent = model.features.length;
+      $('tree').innerHTML = model.features.map((f) => {
+        const r = results.get(f.id);
+        const solid = solids.get(f.id);
+        const failed = r && !r.ok;
+        const role = solid ? `<span class="role"><span class="sw" style="background:${roleColour(solid.role)}"></span>${esc(solid.role)}</span>` : '<span class="role"></span>';
+        return `<li class="${failed ? 'failed' : ''} ${solid ? '' : 'consumed'}" data-id="${esc(f.id)}" title="${solid ? 'A solid left at the end of the tree' : 'Consumed by a later feature: not drawn, still measurable'}">`
+          + `<span class="dot"></span><span class="op">${f.op}</span><span class="name">${esc(f.name ?? f.id)}${f.name ? `<small>${esc(f.id)}</small>` : ''}</span>${role}`
+          + (failed ? `<span class="err">${esc(r.error)}</span>` : '') + '</li>';
+      }).join('');
+      $('nsol').textContent = summary.solids.length;
+      $('solids').innerHTML = summary.solids.map((s) => `<tr><td>${esc(s.name ?? s.id)}</td><td><span class="sw" style="background:${roleColour(s.role)}"></span>${esc(s.role)}</td><td class="n">${vol(s.volume)}</td><td class="n">${area(s.area)}</td></tr>`).join('');
+      renderJson(model);
+    }
+
+    async function refreshKpi() {
+      const q = current.query;
+      const m = await cad.forma.measure({ of: q.of, ...(q.minus ? { minus: q.minus } : {}) });
+      const value = q.density ? m.volume * q.density : m.litres;
+      const digits = q.density ? 1 : 3;
+      const el = $('kpi-value');
+      const moved = kpiValue !== undefined && Math.abs(value - kpiValue) > 1e-9;
+      const delta = moved ? `<span class="delta">${value > kpiValue ? '+' : '−'}${fmt(Math.abs(value - kpiValue), digits, true)}</span>` : '';
+      el.innerHTML = `${fmt(value, digits, true)}<small>${q.unit}</small>${delta}`;
+      if (moved) { el.classList.add('changed'); setTimeout(() => el.classList.remove('changed'), 1200); }
+      kpiValue = value;
+      $('kpi-sub').textContent = `exact B-rep · ${area(m.area)}${m.centreOfMass ? ` · CoM ${xyz(m.centreOfMass)}` : ''}`;
+    }
+
+    // the host persists what agents change; a new look redraws the swatches now, new features once rebuilt
+    cad.addEventListener('model-change', ({ detail }) => {
+      localStorage.setItem(`forma-demo:${current.key}`, JSON.stringify(detail));
+      if (summary && JSON.stringify(detail.features.map((f) => f.id)) === JSON.stringify(summary.features.map((f) => f.id))) renderPanels(detail);
+      else renderJson(detail);
+    });
+
+    // the model, coloured
+    function renderJson(model) {
+      const text = pretty(model);
+      $('json').innerHTML = esc(text)
+        .replace(/(&quot;[^&]*?&quot;)(\s*:)/g, '<span class="k">$1</span>$2')
+        .replace(/(:\s*)(&quot;.*?&quot;)/g, '$1<span class="s">$2</span>')
+        .replace(/(:\s*|\[\s*|,\s*)(-?\d+\.?\d*)/g, '$1<span class="n">$2</span>');
+    }
+
+    // ---- the agent: every action is a forma_* tool call, logged with its answer
+    function outcome(tool, r) {
+      if (tool === 'forma_measure') {
+        const extra = current.query.density ? ` · <span class="k">in aluminium</span> <b>${fmt(r.volume * current.query.density, 1)} g</b>` : '';
+        return `<span class="k">volume</span> <b>${vol(r.volume)}</b> · <span class="k">area</span> <b>${area(r.area)}</b>${extra}`
+          + (r.centreOfMass ? `<br><span class="k">centre of mass</span> <b>${xyz(r.centreOfMass)}</b> <span class="k">${r.units}</span>` : '');
+      }
+      if (tool === 'forma_set_appearance') return '<span class="k">look saved with the model, no rebuild</span>';
+      if (tool === 'forma_view') return `<span class="k">azimuth</span> <b>${fmt(r.azimuth, 0)}°</b> · <span class="k">elevation</span> <b>${fmt(r.elevation, 0)}°</b>`;
+      if (tool === 'forma_get') return `<span class="k">${r.model.features.length} features, ${r.build.solids.length} solids</span>`;
+      if (Array.isArray(r?.solids)) {
+        const errs = r.errors.map((e) => `<br><span class="e">✕ ${esc(e.id)}: ${esc(e.error)}</span>`).join('');
+        return `<span class="k">rebuilt:</span> <b>${r.solids.length} solids</b> <span class="k">in</span> <b>${r.ms} ms</b>${errs}`;
+      }
+      return `<pre>${esc(JSON.stringify(r, null, 2))}</pre>`;
+    }
+
+    async function call(tool, input) {
+      const el = document.createElement('div');
+      el.className = 'call run';
+      el.innerHTML = `<header><span class="st"></span><span class="t">${esc(tool)}</span><span class="ms">…</span></header><pre>${esc(pretty(input))}</pre>`;
+      $('log').append(el);
+      const t0 = performance.now();
+      try {
+        const r = await agentTools.call(tool, input);
+        el.className = `call ${Array.isArray(r?.errors) && r.errors.length > 0 ? 'bad' : 'ok'}`;
+        el.insertAdjacentHTML('beforeend', `<div class="out">${outcome(tool, r)}</div>`);
+        return r;
+      } catch (error) {
+        el.className = 'call bad';
+        el.insertAdjacentHTML('beforeend', `<div class="out"><span class="e">${esc(error?.message ?? error)}</span></div>`);
+      } finally {
+        el.querySelector('.ms').textContent = `${Math.round(performance.now() - t0)} ms`;
+        $('log').scrollTop = $('log').scrollHeight;
+      }
+    }
+
+    $('moves').onclick = async (e) => {
+      const btn = e.target.closest('.move');
+      if (!btn) return;
+      const mv = current.moves[btn.dataset.i];
+      for (const b of $('moves').children) b.disabled = true;
+      $('log').insertAdjacentHTML('beforeend', `<div class="say">${esc(mv.say)}</div>`);
+      for (const [tool, input] of mv.calls) await call(tool, input);
+      for (const b of $('moves').children) b.disabled = false;
+    };
+
+    $('tree').onclick = (e) => {
+      const id = e.target.closest('li')?.dataset.id;
+      if (id && summary?.features.find((f) => f.id === id)?.ok) call('forma_measure', { of: { ids: [id] } });
+    };
+
+    // ---- call any tool by hand
+    const examples = {
+      forma_get: {},
+      forma_measure: () => ({ of: current.query.of, ...(current.query.minus ? { minus: current.query.minus } : {}) }),
+      forma_add_features: { features: [{ id: 'ball', op: 'sphere', diameter: 60, at: [0, 0, 160], role: 'part' }] },
+      forma_update_feature: () => ({ id: cad.forma.model.features[0].id, set: { name: 'Renamed by hand' } }),
+      forma_remove_features: { ids: ['ball'] },
+      forma_set_appearance: { set: { background: 'linear-gradient(#12002b, #3b0a5e)', edges: true, edgeColor: '#ff2bd6', grid: false } },
+      forma_view: { azimuth: 210, elevation: 20 },
+    };
+    const exampleFor = (name) => { const ex = examples[name]; return JSON.stringify(typeof ex === 'function' ? ex() : ex ?? {}, null, 2); };
+    $('tool').onchange = () => { $('input').value = exampleFor($('tool').value); };
+    $('call').onclick = () => {
+      const box = $('input');
+      let input;
+      try { input = JSON.parse(box.value || '{}'); } catch (error) { box.setCustomValidity(error.message); box.reportValidity(); return; }
+      box.setCustomValidity('');
+      call($('tool').value, input);
+    };
+
+    // ---- panes
+    document.querySelector('.panel-tabs').onclick = (e) => {
+      const pane = e.target.dataset.pane;
+      if (!pane) return;
+      for (const b of e.currentTarget.children) b.setAttribute('aria-selected', String(b.dataset.pane === pane));
+      for (const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.id === `pane-${pane}`);
+    };
+
+    // ---- start; the element publishes window.agentTools once it is on the page
+    await customElements.whenDefined('phi-forma');
+    load(current);
+    while (!window.agentTools?.list) await new Promise((r) => setTimeout(r, 50));
+    $('tool').innerHTML = agentTools.list().map((t) => `<option>${t.name}</option>`).join('');
+    $('tool').value = 'forma_measure';
+    $('input').value = exampleFor('forma_measure');
   </script>
 </body>
 </html>
