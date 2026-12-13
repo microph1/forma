@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.3](https://github.com/microph1/forma/compare/v0.1.2...v0.1.3) (2026-12-13)
+
+### Features
+
+* **demo:** a stereo set, two speakers and an amplifier, replaces the cabinet ([f5b79ff](https://github.com/microph1/forma/commit/f5b79ffafdc387920782e46505c15a7468806d9a))
+
 ## [0.1.2](https://github.com/microph1/forma/compare/v0.1.1...v0.1.2) (2026-12-13)
 
 ### Features
