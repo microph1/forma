@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.4](https://github.com/microph1/forma/compare/v0.1.3...v0.1.4) (2026-12-13)
+
+### Features
+
+* **site:** the landing page shows one of the demo's speakers ([6ba8459](https://github.com/microph1/forma/commit/6ba84594186a2b68af4f9ce483c26cef1f6204a9))
+
 ## [0.1.3](https://github.com/microph1/forma/compare/v0.1.2...v0.1.3) (2026-12-13)
 
 ### Features
