@@ -176,8 +176,9 @@ function geometryOf(f: Feature): string {
 }
 
 function message(error: unknown, f: Feature): string {
-  if (error instanceof Error) return error.message;
-  // OpenCascade throws a bare WebAssembly exception (or a pointer) with no text
+  // OpenCascade throws a bare WebAssembly exception (or a pointer) with no text,
+  // or hands replicad an empty shape it then reports in its own terms
+  if (error instanceof Error && !/has not type, it is null/.test(error.message)) return error.message;
   const hint = f.op === 'fillet' || f.op === 'chamfer' ? ': try a smaller radius, or only the edges `along` one axis'
     : f.op === 'shell' ? ': try a thinner wall'
       : '';

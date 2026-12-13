@@ -65,6 +65,17 @@ describe('forma tools', () => {
     expect(out.solids.map((s) => s.id)).toEqual(['s']);
   });
 
+  it('says what to try when a shell is thicker than its solid', async () => {
+    const out = await call('forma_add_features', {
+      features: [
+        { id: 'a', op: 'box', size: [10, 10, 10] },
+        { id: 'w', op: 'shell', target: 'a', thickness: 20 },
+      ],
+    });
+    expect(out.errors.map((e) => e.id)).toEqual(['w']);
+    expect(out.errors[0]!.error).toContain('thinner wall');
+  });
+
   it('refuses an invalid feature with the reason, and changes nothing', async () => {
     await expect(call('forma_add_features', { features: [{ id: 'a', op: 'box', size: [1, -1, 1] }] })).rejects.toThrow(/size/);
     await expect(call('forma_add_features', { features: [{ id: 'a', op: 'subtract', target: 'nope', tools: ['x'] }] }))
