@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.5](https://github.com/microph1/forma/compare/v0.1.4...v0.1.5) (2026-12-13)
+
+### Bug Fixes
+
+* **demo:** the x-ray button shows the speaker cabinets solid or see-through ([6982e70](https://github.com/microph1/forma/commit/6982e70077a942ea484431064f3131a11161e227))
+
 ## [0.1.4](https://github.com/microph1/forma/compare/v0.1.3...v0.1.4) (2026-12-13)
 
 ### Features

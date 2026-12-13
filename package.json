@@ -1,6 +1,6 @@
 {
   "name": "@microphi/forma",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Agent-first 3D CAD as a web component: a feature tree built with OpenCascade in a Web Worker, driven by agents through window.agentTools",
   "license": "MIT",
   "keywords": [
